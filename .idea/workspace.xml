@@ -4,13 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="abgabe 3 pdf upload">
-      <change afterPath="$PROJECT_DIR$/abgabe3/abgabe3.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe3/mnist.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe3/mnist/t10k-images-idx3-ubyte.gz" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe3/mnist/t10k-labels-idx1-ubyte.gz" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe3/mnist/train-images-idx3-ubyte.gz" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe3/mnist/train-labels-idx1-ubyte.gz" afterDir="false" />
+    <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="abgabe 3 final fertig">
+      <change afterPath="$PROJECT_DIR$/abgabe4/abgabe4.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/abgabe4/mnist.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -39,16 +35,24 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ASKED_ADD_EXTERNAL_FILES&quot;: &quot;true&quot;,
-    &quot;Python.abgabe2.executor&quot;: &quot;Run&quot;,
-    &quot;Python.abgabe3.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ASKED_ADD_EXTERNAL_FILES": "true",
+    "Python.abgabe2.executor": "Run",
+    "Python.abgabe3.executor": "Run",
+    "Python.abgabe4.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "git-widget-placeholder": "master",
+    "ignore.virus.scanning.warn.message": "true",
+    "last_opened_file_path": "C:/Users/User/Desktop/Labor_Neuroevo/neuroevo/abgabe4",
+    "settings.editor.selected.configurable": "preferences.pluginManager"
   }
-}</component>
+}]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\User\Desktop\Labor_Neuroevo\neuroevo\abgabe4" />
+    </key>
+  </component>
   <component name="RunManager">
     <configuration name="abgabe2" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="neuroevo" />
@@ -150,7 +154,23 @@
       <option name="project" value="LOCAL" />
       <updated>1777915157961</updated>
     </task>
-    <option name="localTasksCounter" value="8" />
+    <task id="LOCAL-00008" summary="abgabe 3 final fertig">
+      <option name="closed" value="true" />
+      <created>1779039995415</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1779039995415</updated>
+    </task>
+    <task id="LOCAL-00009" summary="abgabe 3 final fertig">
+      <option name="closed" value="true" />
+      <created>1779040235089</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1779040235089</updated>
+    </task>
+    <option name="localTasksCounter" value="10" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -160,6 +180,7 @@
     <MESSAGE value="alles fürs erste fertig bis auf 1b" />
     <MESSAGE value="feedback 1 ist jetzt auch drin" />
     <MESSAGE value="fertig" />
-    <option name="LAST_COMMIT_MESSAGE" value="fertig" />
+    <MESSAGE value="abgabe 3 final fertig" />
+    <option name="LAST_COMMIT_MESSAGE" value="abgabe 3 final fertig" />
   </component>
 </project>
