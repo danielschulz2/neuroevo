@@ -4,10 +4,16 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="abgabe 3 final fertig">
-      <change afterPath="$PROJECT_DIR$/abgabe4/abgabe4.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe4/mnist.py" afterDir="false" />
+    <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="abgabe 4 für den anfang erstmal fertig">
+      <change afterPath="$PROJECT_DIR$/abgabe5/.ipynb_checkpoints/abgabe5-checkpoint.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/abgabe5/abgabe5.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/abgabe5/abgabe5.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/abgabe5/doms_abgabe05.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/abgabe5/mnist.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/abgabe5/test_exercise_5.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/abgabe4/.ipynb_checkpoints/abgabe4-checkpoint.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe4/.ipynb_checkpoints/abgabe4-checkpoint.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/abgabe4/abgabe4.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe4/abgabe4.ipynb" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -35,21 +41,23 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ASKED_ADD_EXTERNAL_FILES": "true",
-    "Python.abgabe2.executor": "Run",
-    "Python.abgabe3.executor": "Run",
-    "Python.abgabe4.executor": "Run",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "git-widget-placeholder": "master",
-    "ignore.virus.scanning.warn.message": "true",
-    "last_opened_file_path": "C:/Users/User/Desktop/Labor_Neuroevo/neuroevo/abgabe4",
-    "settings.editor.selected.configurable": "preferences.pluginManager"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_ADD_EXTERNAL_FILES&quot;: &quot;true&quot;,
+    &quot;Python.abgabe2.executor&quot;: &quot;Run&quot;,
+    &quot;Python.abgabe3.executor&quot;: &quot;Run&quot;,
+    &quot;Python.abgabe4.executor&quot;: &quot;Run&quot;,
+    &quot;Python.abgabe5.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/User/Desktop/ANLP/repo&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\User\Desktop\Labor_Neuroevo\neuroevo\abgabe5" />
       <recent name="C:\Users\User\Desktop\Labor_Neuroevo\neuroevo\abgabe4" />
     </key>
   </component>
@@ -170,7 +178,15 @@
       <option name="project" value="LOCAL" />
       <updated>1779040235089</updated>
     </task>
-    <option name="localTasksCounter" value="10" />
+    <task id="LOCAL-00010" summary="abgabe 4 für den anfang erstmal fertig">
+      <option name="closed" value="true" />
+      <created>1779305756533</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1779305756534</updated>
+    </task>
+    <option name="localTasksCounter" value="11" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -181,6 +197,7 @@
     <MESSAGE value="feedback 1 ist jetzt auch drin" />
     <MESSAGE value="fertig" />
     <MESSAGE value="abgabe 3 final fertig" />
-    <option name="LAST_COMMIT_MESSAGE" value="abgabe 3 final fertig" />
+    <MESSAGE value="abgabe 4 für den anfang erstmal fertig" />
+    <option name="LAST_COMMIT_MESSAGE" value="abgabe 4 für den anfang erstmal fertig" />
   </component>
 </project>
