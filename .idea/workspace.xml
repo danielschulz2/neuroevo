@@ -4,16 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="abgabe 4 für den anfang erstmal fertig">
-      <change afterPath="$PROJECT_DIR$/abgabe5/.ipynb_checkpoints/abgabe5-checkpoint.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe5/abgabe5.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe5/abgabe5.py" afterDir="false" />
+    <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="abgabe 5">
+      <change afterPath="$PROJECT_DIR$/abgabe5/.ipynb_checkpoints/test_exercise_5-checkpoint.py" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/abgabe5/doms_abgabe05.ipynb" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe5/mnist.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/abgabe5/test_exercise_5.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/abgabe6/abgabe6.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/abgabe4/.ipynb_checkpoints/abgabe4-checkpoint.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe4/.ipynb_checkpoints/abgabe4-checkpoint.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/abgabe4/abgabe4.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe4/abgabe4.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/abgabe5/.ipynb_checkpoints/abgabe5-checkpoint.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe5/.ipynb_checkpoints/abgabe5-checkpoint.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/abgabe5/abgabe5.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe5/abgabe5.ipynb" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -48,6 +45,7 @@
     &quot;Python.abgabe3.executor&quot;: &quot;Run&quot;,
     &quot;Python.abgabe4.executor&quot;: &quot;Run&quot;,
     &quot;Python.abgabe5.executor&quot;: &quot;Run&quot;,
+    &quot;Python.abgabe6.executor&quot;: &quot;Run&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;master&quot;,
     &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
@@ -186,7 +184,15 @@
       <option name="project" value="LOCAL" />
       <updated>1779305756534</updated>
     </task>
-    <option name="localTasksCounter" value="11" />
+    <task id="LOCAL-00011" summary="abgabe 5">
+      <option name="closed" value="true" />
+      <created>1781437682000</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1781437682000</updated>
+    </task>
+    <option name="localTasksCounter" value="12" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -198,6 +204,7 @@
     <MESSAGE value="fertig" />
     <MESSAGE value="abgabe 3 final fertig" />
     <MESSAGE value="abgabe 4 für den anfang erstmal fertig" />
-    <option name="LAST_COMMIT_MESSAGE" value="abgabe 4 für den anfang erstmal fertig" />
+    <MESSAGE value="abgabe 5" />
+    <option name="LAST_COMMIT_MESSAGE" value="abgabe 5" />
   </component>
 </project>
