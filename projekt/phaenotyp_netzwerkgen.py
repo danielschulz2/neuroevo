@@ -44,11 +44,16 @@ class FeedForwardNetwork:
             p_node = PhenotypeNode(node_gene.node_id, node_gene.node_type)
             self.nodes[node_gene.node_id] = p_node
 
-            # Korrigierter Vergleich über .name
             if node_gene.node_type.name == "INPUT":
                 self.input_nodes.append(p_node)
             elif node_gene.node_type.name == "OUTPUT":
                 self.output_nodes.append(p_node)
+
+        # ZWINGEND ERFORDERLICH: Übernahme der aktivierten Verbindungen
+        for conn_gene in genome.connections.values():
+            if conn_gene.enabled:
+                target_node = self.nodes[conn_gene.out_node]
+                target_node.incoming_connections.append((conn_gene.in_node, conn_gene.weight))
 
         self._topological_sort()
 

@@ -4,19 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="abgabe 6">
-      <change afterPath="$PROJECT_DIR$/projekt/datenstrukturen_genotyp.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projekt/experiment_und_datenerfassung.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projekt/genetische_operatoren.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projekt/gym_umgebung.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projekt/main_bipedalwalker.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projekt/main_cartpole.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projekt/phaenotyp_netzwerkgen.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projekt/speziation_populationsverwaltung.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/projekt/visualisierung.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+    <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="work in progress">
       <change beforePath="$PROJECT_DIR$/abgabe6/.ipynb_checkpoints/abgabe6-checkpoint.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe6/.ipynb_checkpoints/abgabe6-checkpoint.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/abgabe6/abgabe6.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe6/abgabe6.ipynb" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -215,7 +204,15 @@
       <option name="project" value="LOCAL" />
       <updated>1781636807728</updated>
     </task>
-    <option name="localTasksCounter" value="13" />
+    <task id="LOCAL-00013" summary="work in progress">
+      <option name="closed" value="true" />
+      <created>1783361915660</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1783361915662</updated>
+    </task>
+    <option name="localTasksCounter" value="14" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -229,6 +226,7 @@
     <MESSAGE value="abgabe 4 für den anfang erstmal fertig" />
     <MESSAGE value="abgabe 5" />
     <MESSAGE value="abgabe 6" />
-    <option name="LAST_COMMIT_MESSAGE" value="abgabe 6" />
+    <MESSAGE value="work in progress" />
+    <option name="LAST_COMMIT_MESSAGE" value="work in progress" />
   </component>
 </project>

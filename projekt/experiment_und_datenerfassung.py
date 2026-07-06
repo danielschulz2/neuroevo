@@ -1,22 +1,26 @@
-from typing import Any
+import concurrent.futures
+import copy
+from typing import Dict, List, Any
 from speziation_populationsverwaltung import *
 from gym_umgebung import *
-import concurrent.futures
+
+# Globaler Cache für den jeweiligen Worker-Prozess
+_local_evaluator = None
 
 
 def evaluate_genome_task(args):
+    global _local_evaluator
     genome, env_name, max_steps = args
-    evaluator = EnvironmentEvaluator(env_name)
-    fitness = evaluator.evaluate_genome(genome, max_steps=max_steps)
-    evaluator.close()
+
+    # Umgebung wird nur einmalig pro Prozess initialisiert und offengehalten
+    if _local_evaluator is None:
+        _local_evaluator = EnvironmentEvaluator(env_name)
+
+    fitness = _local_evaluator.evaluate_genome(genome, max_steps=max_steps)
     return genome.genome_id, fitness
 
 
 class NEATExperiment:
-    """
-    Steuert den evolutionären Hauptalgorithmus und die Datenerfassung.
-    """
-
     def __init__(self, env_name: str, pop_size: int, max_generations: int):
         self.env_name = env_name
         self.pop_size = pop_size
@@ -26,7 +30,6 @@ class NEATExperiment:
         self.pop_manager = PopulationManager(pop_size)
         self.evaluator = EnvironmentEvaluator(env_name)
 
-        # Initialisierung gemäß der Forderung: Start mit minimaler Struktur
         self.population = create_minimal_population(
             pop_size,
             self.evaluator.obs_dim,
@@ -34,7 +37,6 @@ class NEATExperiment:
             self.innovation_tracker
         )
 
-        # Datenstruktur zur Erfassung der Analyse-Metriken
         self.history: Dict[str, List[Any]] = {
             "max_fitness": [],
             "avg_fitness": [],
@@ -47,52 +49,55 @@ class NEATExperiment:
         best_genome_overall = None
         max_fitness_overall = -float('inf')
 
-        for generation in range(self.max_generations):
-            fitness_scores = {}
-            raw_fitness_scores = {}
+        # Executor einmalig für die gesamte Evolutionslaufzeit öffnen
+        with concurrent.futures.ProcessPoolExecutor() as executor:
+            for generation in range(self.max_generations):
+                fitness_scores = {}
+                raw_fitness_scores = {}
 
-            args_list = [(genome, self.env_name, 1600) for genome in self.population]
+                args_list = [(genome, self.env_name, 1600) for genome in self.population]
 
-            with concurrent.futures.ProcessPoolExecutor() as executor:
-                results = executor.map(evaluate_genome_task, args_list)
+                # Chunksize zur Reduktion des Interprozess-Kommunikations-Overheads
+                results = executor.map(evaluate_genome_task, args_list, chunksize=10)
 
-            for genome_id, raw_fitness in results:
-                shifted_fitness = max(0.1, raw_fitness + 300.0)
-                fitness_scores[genome_id] = shifted_fitness
-                raw_fitness_scores[genome_id] = raw_fitness
+                for genome_id, raw_fitness in results:
+                    shifted_fitness = max(0.1, raw_fitness + 300.0)
+                    fitness_scores[genome_id] = shifted_fitness
+                    raw_fitness_scores[genome_id] = raw_fitness
 
-                if raw_fitness > max_fitness_overall:
-                    max_fitness_overall = raw_fitness
-                    best_genome_overall = copy.deepcopy(next(g for g in self.population if g.genome_id == genome_id))
+                    if raw_fitness > max_fitness_overall:
+                        max_fitness_overall = raw_fitness
+                        best_genome_overall = copy.deepcopy(
+                            next(g for g in self.population if g.genome_id == genome_id))
 
-            self.pop_manager.speciate(self.population)
+                self.pop_manager.speciate(self.population)
 
-            for s in self.pop_manager.species:
-                for member in s.members:
-                    s.fitness_scores[member.genome_id] = fitness_scores[member.genome_id]
+                for s in self.pop_manager.species:
+                    for member in s.members:
+                        s.fitness_scores[member.genome_id] = fitness_scores[member.genome_id]
 
-            self.pop_manager.adjust_fitness()
+                self.pop_manager.adjust_fitness()
 
-            current_max_fitness = max(raw_fitness_scores.values())
-            current_avg_fitness = sum(raw_fitness_scores.values()) / self.pop_size
-            best_current_genome = max(self.population, key=lambda g: fitness_scores[g.genome_id])
+                current_max_fitness = max(raw_fitness_scores.values())
+                current_avg_fitness = sum(raw_fitness_scores.values()) / self.pop_size
+                best_current_genome = max(self.population, key=lambda g: fitness_scores[g.genome_id])
 
-            self.history["max_fitness"].append(current_max_fitness)
-            self.history["avg_fitness"].append(current_avg_fitness)
-            self.history["num_species"].append(len(self.pop_manager.species))
-            self.history["best_genome_nodes"].append(len(best_current_genome.nodes))
+                self.history["max_fitness"].append(current_max_fitness)
+                self.history["avg_fitness"].append(current_avg_fitness)
+                self.history["num_species"].append(len(self.pop_manager.species))
+                self.history["best_genome_nodes"].append(len(best_current_genome.nodes))
 
-            active_conns = len([c for c in best_current_genome.connections.values() if c.enabled])
-            self.history["best_genome_conns"].append(active_conns)
+                active_conns = len([c for c in best_current_genome.connections.values() if c.enabled])
+                self.history["best_genome_conns"].append(active_conns)
 
-            print(f"Gen {generation}: Max Fit = {current_max_fitness:.2f}, Avg Fit = {current_avg_fitness:.2f}, "
-                  f"Species = {len(self.pop_manager.species)}, "
-                  f"Nodes = {len(best_current_genome.nodes)}, Conns = {active_conns}")
+                print(f"Gen {generation}: Max Fit = {current_max_fitness:.2f}, Avg Fit = {current_avg_fitness:.2f}, "
+                      f"Species = {len(self.pop_manager.species)}, "
+                      f"Nodes = {len(best_current_genome.nodes)}, Conns = {active_conns}")
 
-            if current_max_fitness >= 300.0:
-                break
+                if current_max_fitness >= 300.0:
+                    break
 
-            if generation < self.max_generations - 1:
-                self.population = self.pop_manager.reproduce(self.innovation_tracker)
+                if generation < self.max_generations - 1:
+                    self.population = self.pop_manager.reproduce(self.innovation_tracker)
 
         return best_genome_overall
