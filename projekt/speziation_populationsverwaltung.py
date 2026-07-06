@@ -1,4 +1,5 @@
 from genetische_operatoren import *
+import copy
 
 
 class Species:
@@ -156,20 +157,25 @@ class PopulationManager:
 
             # Elitismus: Champion übernehmen, falls Speziesgröße > 5
             if len(s.members) > 5 and offspring_count > 0:
-                next_generation.append(s.members[0])
+                elite = copy.deepcopy(s.members[0])
+                elite.genome_id = self.next_genome_id
+                self.next_genome_id += 1
+                next_generation.append(elite)
                 offspring_count -= 1
 
             # Eliminierung der schwächsten Individuen (untere X Prozent - im Paper typischerweise nicht für Reproduktion
             # genutzt)
-            survival_count = max(1, math.ceil(len(s.members) * 0.2))  # Top 20% reproduzieren
+            survival_count = max(1, math.ceil(len(s.members) * 0.5))  # Top 20% reproduzieren
             parents = s.members[:survival_count]
 
             for _ in range(offspring_count):
                 if random.random() < 0.25 or len(parents) == 1:
-                    # 25% Mutation ohne Crossover
-                    child = parents[random.randint(0, len(parents) - 1)]  # Klonen
+                    # 25% Mutation ohne Crossover (Klonen mit Deepcopy)
+                    child = copy.deepcopy(parents[random.randint(0, len(parents) - 1)])
+                    child.genome_id = self.next_genome_id
+                    self.next_genome_id += 1
                 else:
-                    # Crossover
+                    # Crossover (erzeugt intern bereits ein neues Objekt mit neuer ID)
                     p1 = random.choice(parents)
                     p2 = random.choice(parents)
                     fit1 = s.fitness_scores[p1.genome_id]
@@ -180,9 +186,9 @@ class PopulationManager:
                 # Mutationen anwenden
                 if random.random() < 0.8:
                     GeneticOperators.mutate_weights(child)
-                if random.random() < 0.3:
+                if random.random() < 0.5:
                     GeneticOperators.mutate_add_connection(child, innovation_tracker)
-                if random.random() < 0.15:
+                if random.random() < 0.3:
                     GeneticOperators.mutate_add_node(child, innovation_tracker)
 
                 next_generation.append(child)
@@ -190,6 +196,9 @@ class PopulationManager:
         # Fehlende Individuen auffüllen (Rundungsverluste)
         while len(next_generation) < self.pop_size:
             # Notfall-Füller: Kopie des absolut besten Individuums oder Neugenerierung
-            next_generation.append(self.species[0].members[0])
+            filler = copy.deepcopy(self.species[0].members[0])
+            filler.genome_id = self.next_genome_id
+            self.next_genome_id += 1
+            next_generation.append(filler)
 
         return next_generation

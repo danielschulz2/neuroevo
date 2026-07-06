@@ -1,5 +1,17 @@
 from projekt.experiment_und_datenerfassung import *
+import copy
+import concurrent.futures
+from projekt.experiment_und_datenerfassung import *
 from projekt.visualisierung import *
+from projekt.gym_umgebung import EnvironmentEvaluator
+
+
+def evaluate_genome_worker(genome):
+    # Isolierte Instanziierung der Umgebung pro Prozess
+    evaluator = EnvironmentEvaluator(env_name="BipedalWalker-v3")
+    fitness = evaluator.evaluate_genome(genome, max_steps=1600)
+    evaluator.close()
+    return genome.genome_id, fitness
 
 
 if __name__ == "__main__":
@@ -18,13 +30,17 @@ if __name__ == "__main__":
     max_fitness_overall = -float('inf')
 
     for generation in range(experiment.max_generations):
+
+        # 1. Evaluation der Population (Parallelisiert)
         fitness_scores = {}
 
-        # 1. Evaluation der Population
-        for genome in experiment.population:
-            # BipedalWalker benötigt bis zu 1600 Schritte für eine vollständige Traversierung
-            fitness = experiment.evaluator.evaluate_genome(genome, max_steps=1600)
-            fitness_scores[genome.genome_id] = fitness
+        # Initialisierung des Prozess-Pools
+        with concurrent.futures.ProcessPoolExecutor() as executor:
+            results = executor.map(evaluate_genome_worker, experiment.population)
+
+        # Zuordnung der synchronisierten Ergebnisse zu den lokalen Genom-Instanzen
+        for genome, (g_id, fitness) in zip(experiment.population, results):
+            fitness_scores[g_id] = fitness
 
             if fitness > max_fitness_overall:
                 max_fitness_overall = fitness

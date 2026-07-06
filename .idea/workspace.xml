@@ -5,7 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="work in progress">
-      <change beforePath="$PROJECT_DIR$/abgabe6/.ipynb_checkpoints/abgabe6-checkpoint.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/abgabe6/.ipynb_checkpoints/abgabe6-checkpoint.ipynb" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/projekt/main_lunarlander.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/main_bipedalwalker.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/main_bipedalwalker.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/main_cartpole.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/main_cartpole.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/speziation_populationsverwaltung.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/speziation_populationsverwaltung.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -47,6 +51,8 @@
     "Python.gym_umgebung.executor": "Run",
     "Python.main.executor": "Run",
     "Python.main_bipedalwalker.executor": "Run",
+    "Python.main_cartpole.executor": "Run",
+    "Python.main_lunarlander.executor": "Run",
     "Python.phaenotyp_netzwerkgen.executor": "Run",
     "Python.speziation_populationsverwaltung.executor": "Run",
     "Python.visualisierung.executor": "Run",
@@ -212,7 +218,15 @@
       <option name="project" value="LOCAL" />
       <updated>1783361915662</updated>
     </task>
-    <option name="localTasksCounter" value="14" />
+    <task id="LOCAL-00014" summary="work in progress">
+      <option name="closed" value="true" />
+      <created>1783362419687</created>
+      <option name="number" value="00014" />
+      <option name="presentableId" value="LOCAL-00014" />
+      <option name="project" value="LOCAL" />
+      <updated>1783362419687</updated>
+    </task>
+    <option name="localTasksCounter" value="15" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
