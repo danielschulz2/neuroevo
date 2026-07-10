@@ -48,6 +48,8 @@ class InnovationTracker:
     def __init__(self):
         self.current_innovation = 0
         self.innovation_history: Dict[Tuple[int, int], int] = {}
+        self.current_node_id = 0
+        self.node_history: Dict[int, int] = {}
 
     def get_innovation_number(self, in_node: int, out_node: int) -> int:
         mutation_key = (in_node, out_node)
@@ -57,6 +59,20 @@ class InnovationTracker:
         self.current_innovation += 1
         self.innovation_history[mutation_key] = self.current_innovation
         return self.current_innovation
+
+    def get_node_id_for_split(self, connection_innovation: int, highest_existing_node_id: int) -> int:
+        """
+        Liefert fuer das Aufspalten derselben Verbindung immer dieselbe Hidden-Node-ID.
+        """
+        # GPT Korrektur: NEAT braucht stabile Strukturinnovationen; sonst erkennen Crossover
+        # und Speziation identische Hidden-Knoten aus parallelen Mutationen nicht wieder.
+        self.current_node_id = max(self.current_node_id, highest_existing_node_id)
+
+        if connection_innovation not in self.node_history:
+            self.current_node_id += 1
+            self.node_history[connection_innovation] = self.current_node_id
+
+        return self.node_history[connection_innovation]
 
 
 class Genome:

@@ -1,30 +1,95 @@
-from projekt.experiment_und_datenerfassung import *
 import copy
 import concurrent.futures
-from projekt.experiment_und_datenerfassung import *
-from projekt.visualisierung import *
-from projekt.gym_umgebung import EnvironmentEvaluator
+
+# GPT Korrektur: Kein doppelter Import und kompatibel mit Paket- sowie Skriptstart.
+try:
+    from .experiment_und_datenerfassung import *
+    from .visualisierung import *
+    from .gym_umgebung import EnvironmentEvaluator
+except ImportError:
+    from experiment_und_datenerfassung import *
+    from visualisierung import *
+    from gym_umgebung import EnvironmentEvaluator
+
+
+BIPEDAL_ENV_NAME = "BipedalWalker-v3"
+BIPEDAL_EVAL_EPISODES = 3
+BIPEDAL_ROBUST_EVAL_EPISODES = 30
+BIPEDAL_MAX_WORKERS = 12
 
 
 def evaluate_genome_worker(genome):
     # Isolierte Instanziierung der Umgebung pro Prozess
-    evaluator = EnvironmentEvaluator(env_name="BipedalWalker-v3")
-    fitness = evaluator.evaluate_genome(genome, max_steps=1600)
-    evaluator.close()
-    return genome.genome_id, fitness
+    evaluator = EnvironmentEvaluator(env_name=BIPEDAL_ENV_NAME)
+    total_fitness = 0.0
+
+    try:
+        for _ in range(BIPEDAL_EVAL_EPISODES):
+            total_fitness += evaluator.evaluate_genome(genome, max_steps=1600)
+    finally:
+        evaluator.close()
+
+    # GPT Korrektur: BipedalWalker ist deutlich verrauschter als CartPole.
+    # Der Durchschnitt ueber mehrere Episoden gibt der Selektion ein stabileres Signal.
+    return genome.genome_id, total_fitness / BIPEDAL_EVAL_EPISODES
+
+
+def evaluate_best_genome_robustly(genome, episodes: int = BIPEDAL_ROBUST_EVAL_EPISODES):
+    # GPT Korrektur: Wie bei LunarLander ist ein einzelner Spitzenlauf nicht robust;
+    # die Nachevaluation prueft, ob der Walker im Durchschnitt wirklich stabil ist.
+    evaluator = EnvironmentEvaluator(env_name=BIPEDAL_ENV_NAME)
+    rewards = []
+
+    try:
+        for _ in range(episodes):
+            rewards.append(evaluator.evaluate_genome(genome, max_steps=1600))
+    finally:
+        evaluator.close()
+
+    avg_reward = sum(rewards) / len(rewards)
+    return avg_reward, min(rewards), max(rewards)
+
+
+def summarize_population_topology(population):
+    node_counts = [len(genome.nodes) for genome in population]
+    active_conn_counts = [
+        len([conn for conn in genome.connections.values() if conn.enabled])
+        for genome in population
+    ]
+    hidden_genomes = sum(
+        1
+        for genome in population
+        if any(node.node_type.name == "HIDDEN" for node in genome.nodes.values())
+    )
+
+    return {
+        "avg_nodes": sum(node_counts) / len(node_counts),
+        "max_nodes": max(node_counts),
+        "avg_conns": sum(active_conn_counts) / len(active_conn_counts),
+        "max_conns": max(active_conn_counts),
+        "hidden_genomes": hidden_genomes,
+    }
 
 
 if __name__ == "__main__":
-    ENV_NAME = "BipedalWalker-v3"
+    ENV_NAME = BIPEDAL_ENV_NAME
     # Erhöhung der Population für den 24-dimensionalen Zustandsraum
     POPULATION_SIZE = 300
-    MAX_GENERATIONS = 200
+    MAX_GENERATIONS = 400
 
     experiment = NEATExperiment(
         env_name=ENV_NAME,
         pop_size=POPULATION_SIZE,
         max_generations=MAX_GENERATIONS
     )
+
+    # GPT Korrektur: Der erste Lauf blieb bei einer Spezies und minimaler Topologie.
+    # Fuer BipedalWalker schuetzen wir neue Strukturen staerker und erhoehen zugleich
+    # den Selektionsdruck innerhalb der Spezies.
+    experiment.pop_manager.delta_t = 2
+    experiment.pop_manager.survival_rate = 0.3
+    experiment.pop_manager.add_connection_rate = 0.25
+    experiment.pop_manager.add_node_rate = 0.10
 
     best_genome_overall = None
     max_fitness_overall = -float('inf')
@@ -34,8 +99,9 @@ if __name__ == "__main__":
         # 1. Evaluation der Population (Parallelisiert)
         fitness_scores = {}
 
-        # Initialisierung des Prozess-Pools
-        with concurrent.futures.ProcessPoolExecutor() as executor:
+        # GPT Korrektur: Begrenzte Worker-Anzahl verhindert, dass zu viele Gym/Numpy-
+        # Prozesse gleichzeitig Speicher belegen und Windows die Auslagerungsdatei ausgeht.
+        with concurrent.futures.ProcessPoolExecutor(max_workers=BIPEDAL_MAX_WORKERS) as executor:
             results = executor.map(evaluate_genome_worker, experiment.population)
 
         # Zuordnung der synchronisierten Ergebnisse zu den lokalen Genom-Instanzen
@@ -60,6 +126,7 @@ if __name__ == "__main__":
         current_max_fitness = max(fitness_scores.values())
         current_avg_fitness = sum(fitness_scores.values()) / experiment.pop_size
         best_current_genome = max(experiment.population, key=lambda g: fitness_scores[g.genome_id])
+        topology = summarize_population_topology(experiment.population)
 
         experiment.history["max_fitness"].append(current_max_fitness)
         experiment.history["avg_fitness"].append(current_avg_fitness)
@@ -72,7 +139,9 @@ if __name__ == "__main__":
         # Log-Ausgabe zur Überwachung des Lernfortschritts
         print(f"Gen {generation}: Max Fit = {current_max_fitness:.2f}, Avg Fit = {current_avg_fitness:.2f}, "
               f"Species = {len(experiment.pop_manager.species)}, "
-              f"Nodes = {len(best_current_genome.nodes)}, Conns = {active_conns}")
+              f"Nodes = {len(best_current_genome.nodes)}, Conns = {active_conns}, "
+              f"Pop Max Nodes = {topology['max_nodes']}, Pop Max Conns = {topology['max_conns']}, "
+              f"Hidden Genomes = {topology['hidden_genomes']}")
 
         # Abbruchbedingung: Der BipedalWalker gilt ab einer Fitness von 300 als gelöst
         if current_max_fitness >= 300.0:
@@ -80,9 +149,26 @@ if __name__ == "__main__":
 
         # 5. Reproduktion für die Folgegeneration
         if generation < experiment.max_generations - 1:
-            experiment.population = experiment.pop_manager.reproduce(experiment.innovation_tracker)
+            # GPT Korrektur: Zusaetzlich zum Spezies-Elitismus bleibt der beste
+            # Walker dieser Generation unveraendert in der Folgegeneration erhalten.
+            experiment.population = experiment.pop_manager.reproduce(
+                experiment.innovation_tracker,
+                global_elite=best_current_genome
+            )
 
     experiment.evaluator.close()
+
+    if best_genome_overall is not None:
+        robust_avg, robust_min, robust_max = evaluate_best_genome_robustly(best_genome_overall)
+        print(
+            f"Robuste Nachevaluation bestes Genom ueber {BIPEDAL_ROBUST_EVAL_EPISODES} Episoden: "
+            f"Avg Fit = {robust_avg:.2f}, Min Fit = {robust_min:.2f}, Max Fit = {robust_max:.2f}"
+        )
+
+        if robust_avg >= 300.0:
+            print("BipedalWalker robust geloest: Durchschnitt liegt ueber 300.0.")
+        else:
+            print("BipedalWalker verbessert, aber robuste Durchschnittsfitness liegt noch unter 300.0.")
 
     # Generierung der grafischen Auswertungen
     visualizer = NEATVisualizer()

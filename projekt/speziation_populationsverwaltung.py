@@ -1,5 +1,14 @@
-from genetische_operatoren import *
 import copy
+import math
+import random
+from typing import Dict, List
+
+# GPT Korrektur: Relative Imports stabilisieren Paketstarts; der Fallback ist fuer
+# direkte Skriptstarts aus dem Projektordner gedacht.
+try:
+    from .genetische_operatoren import *
+except ImportError:
+    from genetische_operatoren import *
 
 
 class Species:
@@ -45,6 +54,10 @@ class PopulationManager:
         self.species: List[Species] = []
         self.next_species_id = 1
         self.next_genome_id = pop_size + 1
+        self.survival_rate = 0.5
+        self.weight_mutation_rate = 0.8
+        self.add_connection_rate = 0.5
+        self.add_node_rate = 0.3
 
     def calculate_compatibility(self, genome1: Genome, genome2: Genome) -> float:
         g1_innovations = set(genome1.connections.keys())
@@ -123,12 +136,12 @@ class PopulationManager:
                 raw_fitness = s.fitness_scores[genome.genome_id]
                 s.adjusted_fitness[genome.genome_id] = raw_fitness / species_size
 
-    def reproduce(self, innovation_tracker: InnovationTracker) -> List[Genome]:
+    def reproduce(self, innovation_tracker: InnovationTracker, global_elite: Genome = None) -> List[Genome]:
         """
         Generiert die Folgegeneration durch Selektion, Crossover und Mutation.
         """
         next_generation = []
-        total_adjusted_fitness = sum(sum(s.adjusted_fitness.values()) for s in self.species)
+        reproducing_species = []
 
         for s in self.species:
             if not s.members:
@@ -145,8 +158,31 @@ class PopulationManager:
             if s.generations_without_improvement >= 15:
                 continue  # Spezies reproduziert sich nicht weiter
 
+            reproducing_species.append(s)
+
+        # GPT Korrektur: Stagnierende Spezies werden vor der Quotenberechnung entfernt;
+        # sonst geht Fortpflanzungsbudget verloren und die Auffuell-Logik klont zufaellig.
+        species_reproduction_fitness = {
+            s.species_id: sum(s.adjusted_fitness.values())
+            for s in reproducing_species
+        }
+        if species_reproduction_fitness:
+            min_species_fitness = min(species_reproduction_fitness.values())
+            if min_species_fitness <= 0.0:
+                # GPT Korrektur: BipedalWalker liefert lange negative Fitnesswerte.
+                # Ohne Verschiebung waere die Gesamtsumme <= 0 und es gaebe keine
+                # regulaeren Nachkommen mit Strukturmutationen.
+                shift = abs(min_species_fitness) + 0.1
+                species_reproduction_fitness = {
+                    species_id: fitness + shift
+                    for species_id, fitness in species_reproduction_fitness.items()
+                }
+
+        total_adjusted_fitness = sum(species_reproduction_fitness.values())
+
+        for s in reproducing_species:
             # Berechnung der Anzahl an Nachkommen für diese Spezies
-            species_adj_fitness = sum(s.adjusted_fitness.values())
+            species_adj_fitness = species_reproduction_fitness.get(s.species_id, 0.0)
             if total_adjusted_fitness > 0:
                 offspring_count = math.floor((species_adj_fitness / total_adjusted_fitness) * self.pop_size)
             else:
@@ -165,7 +201,7 @@ class PopulationManager:
 
             # Eliminierung der schwächsten Individuen (untere X Prozent - im Paper typischerweise nicht für Reproduktion
             # genutzt)
-            survival_count = max(1, math.ceil(len(s.members) * 0.5))  # Top 20% reproduzieren
+            survival_count = max(1, math.ceil(len(s.members) * self.survival_rate))
             parents = s.members[:survival_count]
 
             for _ in range(offspring_count):
@@ -184,21 +220,46 @@ class PopulationManager:
                     self.next_genome_id += 1
 
                 # Mutationen anwenden
-                if random.random() < 0.8:
+                if random.random() < self.weight_mutation_rate:
                     GeneticOperators.mutate_weights(child)
-                if random.random() < 0.5:
+                if random.random() < self.add_connection_rate:
                     GeneticOperators.mutate_add_connection(child, innovation_tracker)
-                if random.random() < 0.3:
+                if random.random() < self.add_node_rate:
                     GeneticOperators.mutate_add_node(child, innovation_tracker)
 
                 next_generation.append(child)
 
         # Fehlende Individuen auffüllen (Rundungsverluste)
+        ranked_members = sorted(
+            [member for species in self.species for member in species.members],
+            key=lambda g: next(
+                species.fitness_scores[g.genome_id]
+                for species in self.species
+                if g.genome_id in species.fitness_scores
+            ),
+            reverse=True
+        )
+
         while len(next_generation) < self.pop_size:
-            # Notfall-Füller: Kopie des absolut besten Individuums oder Neugenerierung
-            filler = copy.deepcopy(self.species[0].members[0])
+            # GPT Korrektur: Rundungsverluste werden mit starken Individuen aufgefuellt,
+            # nicht mit dem ersten Mitglied der ersten Spezies.
+            filler = copy.deepcopy(random.choice(ranked_members[:max(1, min(5, len(ranked_members)))]))
             filler.genome_id = self.next_genome_id
             self.next_genome_id += 1
+            if random.random() < self.weight_mutation_rate:
+                GeneticOperators.mutate_weights(filler)
+            if random.random() < self.add_connection_rate:
+                GeneticOperators.mutate_add_connection(filler, innovation_tracker)
+            if random.random() < self.add_node_rate:
+                GeneticOperators.mutate_add_node(filler, innovation_tracker)
             next_generation.append(filler)
 
-        return next_generation
+        if global_elite is not None and next_generation:
+            # GPT Korrektur: Globaler Elitismus schuetzt den besten Agenten der
+            # Generation vor Verlust durch Crossover, Mutation oder kleine Spezies.
+            elite = copy.deepcopy(global_elite)
+            elite.genome_id = self.next_genome_id
+            self.next_genome_id += 1
+            next_generation[-1] = elite
+
+        return next_generation[:self.pop_size]

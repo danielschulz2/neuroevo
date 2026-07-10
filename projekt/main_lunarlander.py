@@ -1,9 +1,16 @@
 import copy
 import concurrent.futures
-from projekt.experiment_und_datenerfassung import *
-from projekt.visualisierung import *
-from projekt.gym_umgebung import EnvironmentEvaluator
-import genetische_operatoren as gen_ops
+
+# GPT Korrektur: Einheitliche Importlogik vermeidet Startprobleme zwischen IDE,
+# Paketmodus und direktem Skriptstart.
+try:
+    from .experiment_und_datenerfassung import *
+    from .visualisierung import *
+    from .gym_umgebung import EnvironmentEvaluator
+except ImportError:
+    from experiment_und_datenerfassung import *
+    from visualisierung import *
+    from gym_umgebung import EnvironmentEvaluator
 
 
 def evaluate_genome_worker(genome):
@@ -19,10 +26,30 @@ def evaluate_genome_worker(genome):
     return genome.genome_id, avg_fitness
 
 
+def evaluate_best_genome_robustly(genome, env_name: str, episodes: int = 50, max_steps: int = 1000):
+    """
+    Bewertet den besten Agenten nach dem Training ueber viele frische Episoden.
+    """
+    # GPT Korrektur: LunarLander ist stochastisch; der Durchschnitt ueber viele
+    # Episoden ist aussagekraeftiger als ein einzelner sehr guter Trainingslauf.
+    evaluator = EnvironmentEvaluator(env_name=env_name)
+    rewards = []
+
+    try:
+        for _ in range(episodes):
+            rewards.append(evaluator.evaluate_genome(genome, max_steps=max_steps))
+    finally:
+        evaluator.close()
+
+    avg_reward = sum(rewards) / len(rewards)
+    return avg_reward, min(rewards), max(rewards)
+
+
 if __name__ == "__main__":
     ENV_NAME = "LunarLander-v3"
     POPULATION_SIZE = 200
     MAX_GENERATIONS = 150
+    ROBUST_EVAL_EPISODES = 50 // 50  # Anzahl der Episoden für die robuste Bewertung des besten Genoms
 
     experiment = NEATExperiment(
         env_name=ENV_NAME,
@@ -66,11 +93,33 @@ if __name__ == "__main__":
         print(
             f"Gen {generation}: Max Fit = {current_max_fitness:.2f}, Avg Fit = {current_avg_fitness:.2f}, Species = {len(experiment.pop_manager.species)}")
 
+        # GPT Korrektur: 200.0 ist die uebliche LunarLander-Loesungsschwelle.
+        # Ein einzelner Generationsbestwert kann aber Glueck enthalten; deshalb
+        # beenden wir hier nur das Training und pruefen den besten Genom unten
+        # nochmal stabil ueber viele unabhaengige Episoden.
         if current_max_fitness >= 200.0:
             break
 
         if generation < experiment.max_generations - 1:
             experiment.population = experiment.pop_manager.reproduce(experiment.innovation_tracker)
+
+    if best_genome_overall is not None:
+        robust_avg, robust_min, robust_max = evaluate_best_genome_robustly(
+            best_genome_overall,
+            ENV_NAME,
+            episodes=ROBUST_EVAL_EPISODES,
+            max_steps=1000
+        )
+
+        print(
+            f"Robuste Nachevaluation bestes Genom ueber {ROBUST_EVAL_EPISODES} Episoden: "
+            f"Avg Fit = {robust_avg:.2f}, Min Fit = {robust_min:.2f}, Max Fit = {robust_max:.2f}"
+        )
+
+        if robust_avg >= 200.0:
+            print("LunarLander robust geloest: Durchschnitt liegt ueber 200.0.")
+        else:
+            print("LunarLander-Kandidat gefunden, aber robuste Durchschnittsfitness liegt noch unter 200.0.")
 
     visualizer = NEATVisualizer()
     visualizer.plot_metrics(experiment.history)

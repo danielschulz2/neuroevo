@@ -1,6 +1,12 @@
 import random
 import copy
-from phaenotyp_netzwerkgen import *
+
+# GPT Korrektur: Das Modul soll sowohl als Paket als auch direkt aus dem Ordner
+# importierbar bleiben, damit Tests und IDE-Starts denselben Codepfad nutzen.
+try:
+    from .phaenotyp_netzwerkgen import *
+except ImportError:
+    from phaenotyp_netzwerkgen import *
 
 
 class GeneticOperators:
@@ -18,11 +24,18 @@ class GeneticOperators:
         for conn in genome.connections.values():
             if random.random() < 0.90:
                 # Uniforme Perturbation (z.B. zwischen -2.0 und 2.0)
-                perturbation = random.uniform(-2.0, 2.0)
+                # GPT Korrektur: Kleinere Schritte verhindern, dass Sigmoid-Neuronen
+                # dauerhaft saettigen; so bleiben Gewichte evolvierbar.
+                perturbation = random.uniform(-0.5, 0.5)
                 conn.weight += perturbation
             else:
                 # Zuweisung eines neuen zufälligen Wertes
-                conn.weight = random.uniform(-10.0, 10.0)
+                # GPT Korrektur: Resets bleiben bewusst breit, aber nicht extrem.
+                conn.weight = random.uniform(-5.0, 5.0)
+
+            # GPT Korrektur: Begrenzung schuetzt vor numerisch nutzlosen Extremwerten,
+            # ohne starke Verbindungen komplett auszuschliessen.
+            conn.weight = max(-8.0, min(8.0, conn.weight))
 
     @staticmethod
     def _creates_cycle(genome: Genome, in_node: int, out_node: int) -> bool:
@@ -55,28 +68,32 @@ class GeneticOperators:
         if len(node_ids) < 2:
             return False
 
-        in_node = random.choice(node_ids)
-        out_node = random.choice(node_ids)
+        existing_pairs = {(c.in_node, c.out_node) for c in genome.connections.values()}
 
-        # Korrektur 1: Textueller Vergleich zur Vermeidung von Verbindungen zu Input-Knoten
-        if genome.nodes[out_node].node_type.name == "INPUT":
-            return False
+        # GPT Korrektur: Ein einzelner Zufallsversuch scheitert bei groesseren Netzen
+        # sehr oft an Duplikaten oder ungueltigen Kanten; mehrere Versuche machen die
+        # Strukturmutation tatsaechlich wirksam.
+        for _ in range(30):
+            in_node = random.choice(node_ids)
+            out_node = random.choice(node_ids)
 
-        # Korrektur 2: Verhinderung von Zyklen zur Erhaltung der Feedforward-Architektur
-        if GeneticOperators._creates_cycle(genome, in_node, out_node):
-            return False
+            if genome.nodes[in_node].node_type.name == "OUTPUT":
+                continue
+            if genome.nodes[out_node].node_type.name == "INPUT":
+                continue
+            if (in_node, out_node) in existing_pairs:
+                continue
+            if GeneticOperators._creates_cycle(genome, in_node, out_node):
+                continue
 
-        # Überprüfung auf bereits existierende Verbindungen
-        for conn in genome.connections.values():
-            if conn.in_node == in_node and conn.out_node == out_node:
-                return False
+            innov_num = innovation_tracker.get_innovation_number(in_node, out_node)
+            new_weight = random.uniform(-5.0, 5.0)
 
-        innov_num = innovation_tracker.get_innovation_number(in_node, out_node)
-        new_weight = random.uniform(-10.0, 10.0)
+            new_conn = ConnectionGene(in_node, out_node, new_weight, True, innov_num)
+            genome.add_connection(new_conn)
+            return True
 
-        new_conn = ConnectionGene(in_node, out_node, new_weight, True, innov_num)
-        genome.add_connection(new_conn)
-        return True
+        return False
 
     @staticmethod
     def mutate_add_node(genome: Genome, innovation_tracker: InnovationTracker) -> bool:
@@ -92,8 +109,16 @@ class GeneticOperators:
         conn_to_split = random.choice(active_connections)
         conn_to_split.enabled = False
 
-        # Generierung des neuen Knotens
-        new_node_id = max(genome.nodes.keys()) + 1
+        # GPT Korrektur: Dieselbe gesplittete Verbindung bekommt populationsweit
+        # dieselbe neue Node-ID; das verbessert Speziation und Crossover.
+        new_node_id = innovation_tracker.get_node_id_for_split(
+            conn_to_split.innovation_num,
+            max(genome.nodes.keys())
+        )
+        if new_node_id in genome.nodes:
+            conn_to_split.enabled = True
+            return False
+
         new_node = NodeGene(new_node_id, NodeType.HIDDEN)
         genome.add_node(new_node)
 
@@ -143,8 +168,9 @@ class GeneticOperators:
                 # falls sie in einem der Elternteile deaktiviert ist.
                 is_enabled = inherited_conn.enabled
                 if not better_conn.enabled or not other_parent.connections[innov_num].enabled:
-                    if random.random() < 0.75:
-                        is_enabled = False
+                    # GPT Korrektur: Deaktivierte Gene sollen mit 25 % Chance wieder
+                    # aktiv werden; vorher blieb ein geerbtes deaktiviertes Gen immer aus.
+                    is_enabled = random.random() >= 0.75
             else:
                 # Disjunkte / Überschüssige Gene: Übernahme vom fitteren Elternteil
                 inherited_conn = better_conn

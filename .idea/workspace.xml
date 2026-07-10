@@ -5,16 +5,25 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="cdee0c87-fc71-46c6-bea6-47dd093a29e5" name="Changes" comment="work in progress">
-      <change afterPath="$PROJECT_DIR$/projekt/main_lunarlander.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/datenstrukturen_genotyp.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/datenstrukturen_genotyp.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/experiment_und_datenerfassung.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/experiment_und_datenerfassung.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/genetische_operatoren.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/genetische_operatoren.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/gym_umgebung.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/gym_umgebung.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/projekt/main_bipedalwalker.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/main_bipedalwalker.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/projekt/main_cartpole.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/main_cartpole.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/main_lunarlander.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/main_lunarlander.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/phaenotyp_netzwerkgen.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/phaenotyp_netzwerkgen.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/projekt/speziation_populationsverwaltung.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/speziation_populationsverwaltung.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/projekt/visualisierung.py" beforeDir="false" afterPath="$PROJECT_DIR$/projekt/visualisierung.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="51" />
+    <option name="fileBasedEmbeddingIndicesEnabled" value="true" />
   </component>
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
@@ -26,11 +35,30 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "KG-GK"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "git@github.com:danielschulz2/neuroevo.git",
+    "accountId": "f18541df-0d02-41d6-87fc-93daf6b5f746"
+  }
+}]]></component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="ProjectErrors" />
+  </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 8
 }</component>
   <component name="ProjectId" id="3ChzGwelgKRFXUrnSU9K6iaOEPO" />
-  <component name="ProjectLevelVcsManager" settingsEditedManually="true">
+  <component name="ProjectLevelVcsManager">
     <ConfirmationsSetting value="2" id="Add" />
   </component>
   <component name="ProjectViewState">
@@ -56,11 +84,23 @@
     "Python.phaenotyp_netzwerkgen.executor": "Run",
     "Python.speziation_populationsverwaltung.executor": "Run",
     "Python.visualisierung.executor": "Run",
+    "RunOnceActivity.MCP Project settings loaded": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
     "git-widget-placeholder": "master",
     "ignore.virus.scanning.warn.message": "true",
-    "last_opened_file_path": "C:/Users/User/Desktop/ANLP/repo",
-    "settings.editor.selected.configurable": "preferences.pluginManager"
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "C:/Users/Kaan/neuroevo",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.pluginManager",
+    "to.speed.mode.migration.done": "true"
   }
 }]]></component>
   <component name="RecentsManager">
@@ -83,7 +123,33 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="true" />
+      <option name="RUN_TOOL" value="" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/abgabe2/abgabe2.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="visualisierung" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="neuroevo" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/projekt" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/projekt/visualisierung.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -94,6 +160,7 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="Python.visualisierung" />
         <item itemvalue="Python.abgabe2" />
       </list>
     </recent_temporary>
@@ -101,7 +168,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-python-sdk-0509580d9d50-746f403e7f0c-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-241.14494.241" />
+        <option value="bundled-python-sdk-50341a9f1f9c-c2ffad84badb-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.26222.68" />
       </set>
     </attachedChunks>
   </component>
@@ -228,6 +295,9 @@
     </task>
     <option name="localTasksCounter" value="15" />
     <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
     <option name="ADD_EXTERNAL_FILES_SILENTLY" value="true" />

@@ -1,6 +1,12 @@
 import math
 from typing import List
-from datenstrukturen_genotyp import *
+
+# GPT Korrektur: Relative Imports funktionieren bei `python -m projekt...`;
+# der Fallback erhaelt die Ausfuehrung einzelner Dateien aus dem Projektordner.
+try:
+    from .datenstrukturen_genotyp import *
+except ImportError:
+    from datenstrukturen_genotyp import *
 
 
 def modified_sigmoid(x: float) -> float:
@@ -31,11 +37,12 @@ class FeedForwardNetwork:
     Das ausführbare Phänotyp-Netzwerk, das aus einem Genom generiert wird.
     """
 
-    def __init__(self, genome: Genome):
+    def __init__(self, genome: Genome, output_activation: str = "sigmoid"):
         self.nodes = {}
         self.input_nodes = []
         self.output_nodes = []
         self.evaluation_order = []
+        self.output_activation = output_activation
 
         self._build_network(genome)
 
@@ -90,6 +97,11 @@ class FeedForwardNetwork:
             for in_id, weight in p_node.incoming_connections:
                 sum_input += self.nodes[in_id].activation * weight
 
-            p_node.activation = modified_sigmoid(sum_input)
+            if p_node.node_type.name == "OUTPUT" and self.output_activation == "tanh":
+                # GPT Korrektur: Kontinuierliche Kontrollaufgaben profitieren von
+                # symmetrischen Ausgaben, weil Motoraktionen auch negativ sein koennen.
+                p_node.activation = math.tanh(sum_input)
+            else:
+                p_node.activation = modified_sigmoid(sum_input)
 
         return [out_node.activation for out_node in self.output_nodes]

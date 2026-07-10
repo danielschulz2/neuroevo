@@ -4,8 +4,13 @@ import gymnasium as gym
 import numpy as np
 from typing import List
 
-from projekt.datenstrukturen_genotyp import *
-from projekt.phaenotyp_netzwerkgen import FeedForwardNetwork
+# GPT Korrektur: Import-Fallback haelt Paketstart und direkten Skriptstart kompatibel.
+try:
+    from .datenstrukturen_genotyp import *
+    from .phaenotyp_netzwerkgen import FeedForwardNetwork
+except ImportError:
+    from datenstrukturen_genotyp import *
+    from phaenotyp_netzwerkgen import FeedForwardNetwork
 
 
 class EnvironmentEvaluator:
@@ -30,7 +35,8 @@ class EnvironmentEvaluator:
         self.obs_dim = self.env.observation_space.shape[0]
 
     def evaluate_genome(self, genome: Genome, max_steps: int = 500) -> float:
-        net = FeedForwardNetwork(genome)
+        output_activation = "sigmoid" if self.is_discrete else "tanh"
+        net = FeedForwardNetwork(genome, output_activation=output_activation)
         obs, info = self.env.reset()
         total_reward = 0.0
 
@@ -59,7 +65,10 @@ class EnvironmentEvaluator:
             return int(np.argmax(net_output))
         else:
             net_output = np.array(net_output)
-            scaled_action = self.action_low + (net_output * (self.action_high - self.action_low))
+            # GPT Korrektur: Bei kontinuierlichen Umgebungen liefert das Netzwerk tanh-Werte
+            # in [-1, 1]; diese werden sauber auf den Gym-Action-Space skaliert.
+            normalized_output = np.clip(net_output, -1.0, 1.0)
+            scaled_action = self.action_low + ((normalized_output + 1.0) / 2.0 * (self.action_high - self.action_low))
             return scaled_action
 
     def close(self):

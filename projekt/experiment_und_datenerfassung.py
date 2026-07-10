@@ -1,8 +1,15 @@
 import concurrent.futures
 import copy
 from typing import Dict, List, Any
-from speziation_populationsverwaltung import *
-from gym_umgebung import *
+
+# GPT Korrektur: Relative Imports sind fuer `python -m projekt...` korrekt; der
+# Fallback verhindert Brueche bei direktem Start aus dem Projektordner.
+try:
+    from .speziation_populationsverwaltung import *
+    from .gym_umgebung import *
+except ImportError:
+    from speziation_populationsverwaltung import *
+    from gym_umgebung import *
 
 # Globaler Cache für den jeweiligen Worker-Prozess
 _local_evaluator = None

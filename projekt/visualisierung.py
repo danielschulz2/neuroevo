@@ -1,7 +1,13 @@
 import matplotlib.pyplot as plt
 import networkx as nx
-from projekt.datenstrukturen_genotyp import *
-from typing import Any, List
+from typing import Any, Dict, List
+
+# GPT Korrektur: Einheitliche interne Imports machen die Visualisierung unabhaengig
+# davon, ob das Projekt als Paket oder als Skriptordner gestartet wird.
+try:
+    from .datenstrukturen_genotyp import *
+except ImportError:
+    from datenstrukturen_genotyp import *
 
 
 class NEATVisualizer:

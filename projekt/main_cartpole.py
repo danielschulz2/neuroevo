@@ -1,8 +1,16 @@
 import copy
 import concurrent.futures
-from projekt.experiment_und_datenerfassung import *
-from projekt.visualisierung import *
-from projekt.gym_umgebung import EnvironmentEvaluator
+
+# GPT Korrektur: Die Main-Datei laesst sich dadurch mit `python -m projekt.main_cartpole`
+# und als direkte Datei starten.
+try:
+    from .experiment_und_datenerfassung import *
+    from .visualisierung import *
+    from .gym_umgebung import EnvironmentEvaluator
+except ImportError:
+    from experiment_und_datenerfassung import *
+    from visualisierung import *
+    from gym_umgebung import EnvironmentEvaluator
 
 
 def evaluate_genome_worker(genome):
