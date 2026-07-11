@@ -90,6 +90,28 @@ if __name__ == "__main__":
         current_max_fitness = max(fitness_scores.values())
         current_avg_fitness = sum(fitness_scores.values()) / experiment.pop_size
 
+        best_current_genome = max(
+            experiment.population,
+            key=lambda g: fitness_scores[g.genome_id]
+        )
+
+        experiment.history["max_fitness"].append(current_max_fitness)
+        experiment.history["avg_fitness"].append(current_avg_fitness)
+        experiment.history["num_species"].append(
+            len(experiment.pop_manager.species)
+        )
+        experiment.history["best_genome_nodes"].append(
+            len(best_current_genome.nodes)
+        )
+
+        active_conns = len([
+            conn
+            for conn in best_current_genome.connections.values()
+            if conn.enabled
+        ])
+
+        experiment.history["best_genome_conns"].append(active_conns)
+
         print(
             f"Gen {generation}: Max Fit = {current_max_fitness:.2f}, Avg Fit = {current_avg_fitness:.2f}, Species = {len(experiment.pop_manager.species)}")
 
@@ -123,3 +145,4 @@ if __name__ == "__main__":
 
     visualizer = NEATVisualizer()
     visualizer.plot_metrics(experiment.history)
+    visualizer.plot_genome(best_genome_overall, title=f"Topologie des besten Genoms - {ENV_NAME}")
