@@ -13,15 +13,20 @@ except ImportError:
     from gym_umgebung import EnvironmentEvaluator
 
 
-def evaluate_genome_worker(genome):
-    evaluator = EnvironmentEvaluator(env_name="LunarLander-v3")
-    episodes = 5
+LUNAR_ENV_NAME = "LunarLander-v3"
+LUNAR_EVAL_SEEDS = (1100, 1101, 1102, 1103, 1104)
+LUNAR_ROBUST_SEED_BASE = 100_000
+
+
+def evaluate_genome_worker(task):
+    genome, episode_seeds = task
+    evaluator = EnvironmentEvaluator(env_name=LUNAR_ENV_NAME)
     total_fitness = 0.0
 
-    for _ in range(episodes):
-        total_fitness += evaluator.evaluate_genome(genome, max_steps=1000)
+    for seed in episode_seeds:
+        total_fitness += evaluator.evaluate_genome(genome, max_steps=1000, seed=seed)
 
-    avg_fitness = total_fitness / episodes
+    avg_fitness = total_fitness / len(episode_seeds)
     evaluator.close()
     return genome.genome_id, avg_fitness
 
@@ -36,8 +41,12 @@ def evaluate_best_genome_robustly(genome, env_name: str, episodes: int = 50, max
     rewards = []
 
     try:
-        for _ in range(episodes):
-            rewards.append(evaluator.evaluate_genome(genome, max_steps=max_steps))
+        for episode in range(episodes):
+            rewards.append(evaluator.evaluate_genome(
+                genome,
+                max_steps=max_steps,
+                seed=LUNAR_ROBUST_SEED_BASE + episode
+            ))
     finally:
         evaluator.close()
 
@@ -46,10 +55,10 @@ def evaluate_best_genome_robustly(genome, env_name: str, episodes: int = 50, max
 
 
 if __name__ == "__main__":
-    ENV_NAME = "LunarLander-v3"
+    ENV_NAME = LUNAR_ENV_NAME
     POPULATION_SIZE = 200
     MAX_GENERATIONS = 150
-    ROBUST_EVAL_EPISODES = 50 // 50  # Anzahl der Episoden für die robuste Bewertung des besten Genoms
+    ROBUST_EVAL_EPISODES = 50
 
     experiment = NEATExperiment(
         env_name=ENV_NAME,
@@ -57,23 +66,41 @@ if __name__ == "__main__":
         max_generations=MAX_GENERATIONS
     )
 
-    # 1. Speziationsschwelle senken
-    experiment.pop_manager.delta_t = 1.2
+    # Moderate, automatisch nachgeregelte Speziation schuetzt Innovationen,
+    # ohne die Population in Ein-Personen-Spezies zu fragmentieren.
+    # Der vorherige Lauf zeigte den stabilen Zielbereich bei Delta etwa 0.5.
+    # Direkt dort zu starten vermeidet rund 30 Generationen mit nur einer Spezies.
+    experiment.pop_manager.c1 = 2.0
+    experiment.pop_manager.c2 = 2.0
+    experiment.pop_manager.c3 = 0.4
+    experiment.pop_manager.delta_t = 0.55
+    experiment.pop_manager.target_species_min = 8
+    experiment.pop_manager.target_species_max = 15
+    experiment.pop_manager.compatibility_adjust_factor = 1.25
+    experiment.pop_manager.survival_rate = 0.3
+    experiment.pop_manager.add_connection_rate = 0.15
+    experiment.pop_manager.add_node_rate = 0.08
+    experiment.pop_manager.weight_perturb_scale = 0.50
+    experiment.pop_manager.weight_reset_range = 5.0
+    experiment.pop_manager.weight_limit = 8.0
 
     best_genome_overall = None
     max_fitness_overall = -float('inf')
 
     for generation in range(experiment.max_generations):
         fitness_scores = {}
+        generation_found_new_best = False
 
         with concurrent.futures.ProcessPoolExecutor() as executor:
-            results = executor.map(evaluate_genome_worker, experiment.population)
+            tasks = [(genome, LUNAR_EVAL_SEEDS) for genome in experiment.population]
+            results = executor.map(evaluate_genome_worker, tasks)
 
         for genome, (g_id, fitness) in zip(experiment.population, results):
             fitness_scores[g_id] = fitness
             if fitness > max_fitness_overall:
                 max_fitness_overall = fitness
                 best_genome_overall = copy.deepcopy(genome)
+                generation_found_new_best = True
 
         experiment.pop_manager.speciate(experiment.population)
         for s in experiment.pop_manager.species:
@@ -113,17 +140,30 @@ if __name__ == "__main__":
         experiment.history["best_genome_conns"].append(active_conns)
 
         print(
-            f"Gen {generation}: Max Fit = {current_max_fitness:.2f}, Avg Fit = {current_avg_fitness:.2f}, Species = {len(experiment.pop_manager.species)}")
+            f"Gen {generation}: Max Fit = {current_max_fitness:.2f}, "
+            f"Avg Fit = {current_avg_fitness:.2f}, "
+            f"Species = {len(experiment.pop_manager.species)}, "
+            f"Delta = {experiment.pop_manager.delta_t:.2f}"
+        )
 
-        # GPT Korrektur: 200.0 ist die uebliche LunarLander-Loesungsschwelle.
-        # Ein einzelner Generationsbestwert kann aber Glueck enthalten; deshalb
-        # beenden wir hier nur das Training und pruefen den besten Genom unten
-        # nochmal stabil ueber viele unabhaengige Episoden.
-        if current_max_fitness >= 200.0:
-            break
+        # Ein Trainingsdurchschnitt ueber 200 beendet den Lauf erst, wenn der
+        # Kandidat auch auf separaten Validierungsseeds stabil bleibt.
+        if current_max_fitness >= 200.0 and generation_found_new_best:
+            candidate_avg, _, _ = evaluate_best_genome_robustly(
+                best_genome_overall,
+                ENV_NAME,
+                episodes=20,
+                max_steps=1000
+            )
+            print(f"Zwischenvalidierung ueber 20 Episoden: Avg Fit = {candidate_avg:.2f}")
+            if candidate_avg >= 200.0:
+                break
 
         if generation < experiment.max_generations - 1:
-            experiment.population = experiment.pop_manager.reproduce(experiment.innovation_tracker)
+            experiment.population = experiment.pop_manager.reproduce(
+                experiment.innovation_tracker,
+                global_elite=best_current_genome
+            )
 
     if best_genome_overall is not None:
         robust_avg, robust_min, robust_max = evaluate_best_genome_robustly(

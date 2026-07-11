@@ -34,15 +34,22 @@ class EnvironmentEvaluator:
 
         self.obs_dim = self.env.observation_space.shape[0]
 
-    def evaluate_genome(self, genome: Genome, max_steps: int = 500) -> float:
-        output_activation = "sigmoid" if self.is_discrete else "tanh"
+    def evaluate_genome(self, genome: Genome, max_steps: int = 500, seed: int = None) -> float:
+        # Bei diskreten Aktionen genuegen lineare Logits fuer argmax. Dadurch gehen
+        # Ranginformationen nicht durch numerische Sigmoid-Saettigung verloren.
+        output_activation = "identity" if self.is_discrete else "tanh"
         net = FeedForwardNetwork(genome, output_activation=output_activation)
-        obs, info = self.env.reset()
+        obs, info = self.env.reset(seed=seed)
         total_reward = 0.0
 
         for _ in range(max_steps):
             # Konstanter Bias-Wert (1.0) wird dem Input-Vektor vorangestellt
-            net_input = [1.0] + obs.tolist()
+            # Die Normalisierung bleibt auf kontinuierliche Motorsteuerung beschraenkt.
+            # LunarLander und CartPole hatten mit ihren rohen Beobachtungen bereits
+            # einen bewaehrten Suchraum; lineare Output-Logits verhindern dort die
+            # problematische Sigmoid-Saettigung auch ohne Eingriff in die Inputs.
+            network_obs = self._normalize_observation(obs) if not self.is_discrete else np.asarray(obs)
+            net_input = [1.0] + network_obs.tolist()
             net_output = net.activate(net_input)
 
             action = self._map_action(net_output)
@@ -54,6 +61,29 @@ class EnvironmentEvaluator:
                 break
 
         return total_reward
+
+    def _normalize_observation(self, obs: np.ndarray) -> np.ndarray:
+        """
+        Skaliert sinnvoll begrenzte Beobachtungen auf [-1, 1]. Praktisch
+        unbeschraenkte Dimensionen (z. B. CartPole-Geschwindigkeiten) bleiben
+        unveraendert, damit sehr grosse Platzhalter-Bounds sie nicht auf 0 druecken.
+        """
+        obs = np.asarray(obs, dtype=np.float64)
+        low = np.asarray(self.env.observation_space.low, dtype=np.float64)
+        high = np.asarray(self.env.observation_space.high, dtype=np.float64)
+        width = high - low
+        bounded = (
+            np.isfinite(low)
+            & np.isfinite(high)
+            & (np.abs(low) < 1e6)
+            & (np.abs(high) < 1e6)
+            & (width > 1e-12)
+        )
+
+        normalized = obs.copy()
+        normalized[bounded] = 2.0 * (obs[bounded] - low[bounded]) / width[bounded] - 1.0
+        normalized[bounded] = np.clip(normalized[bounded], -1.0, 1.0)
+        return normalized
 
     def _map_action(self, net_output: List[float]):
         if self.is_discrete:

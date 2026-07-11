@@ -45,7 +45,7 @@ class PopulationManager:
     Verwaltet die Speziation, das Fitness-Sharing und die Reproduktion der Gesamtpopulation.
     """
 
-    def __init__(self, pop_size: int, c1: float = 2.0, c2: float = 2.0, c3: float = 1.0, delta_t: float = 4.0):
+    def __init__(self, pop_size: int, c1: float = 1.0, c2: float = 1.0, c3: float = 0.4, delta_t: float = 3.0):
         self.pop_size = pop_size
         self.c1 = c1
         self.c2 = c2
@@ -56,8 +56,14 @@ class PopulationManager:
         self.next_genome_id = pop_size + 1
         self.survival_rate = 0.5
         self.weight_mutation_rate = 0.8
-        self.add_connection_rate = 0.5
-        self.add_node_rate = 0.3
+        self.weight_perturb_scale = 0.5
+        self.weight_reset_range = 5.0
+        self.weight_limit = 8.0
+        self.add_connection_rate = 0.05
+        self.add_node_rate = 0.03
+        self.target_species_min = None
+        self.target_species_max = None
+        self.compatibility_adjust_factor = 1.05
 
     def calculate_compatibility(self, genome1: Genome, genome2: Genome) -> float:
         g1_innovations = set(genome1.connections.keys())
@@ -125,6 +131,15 @@ class PopulationManager:
         # Entfernung ausgestorbener Spezies (Spezies ohne Mitglieder)
         self.species = [s for s in self.species if s.members]
 
+        # Eine optionale Zielspanne verhindert sowohl eine einzige dominante
+        # Spezies als auch eine Fragmentierung in fast individuelle Spezies.
+        num_species = len(self.species)
+        if self.target_species_max is not None and num_species > self.target_species_max:
+            self.delta_t *= self.compatibility_adjust_factor
+        elif self.target_species_min is not None and num_species < self.target_species_min:
+            self.delta_t /= self.compatibility_adjust_factor
+        self.delta_t = max(0.1, self.delta_t)
+
     def adjust_fitness(self):
         """
         Teilt die unbereinigte Fitness (raw fitness) jedes Genoms durch die Anzahl der Individuen in seiner Spezies,
@@ -142,6 +157,12 @@ class PopulationManager:
         """
         next_generation = []
         reproducing_species = []
+        ranked_species = sorted(
+            [s for s in self.species if s.members],
+            key=lambda s: max(s.fitness_scores.values()),
+            reverse=True
+        )
+        protected_species_ids = {s.species_id for s in ranked_species[:2]}
 
         for s in self.species:
             if not s.members:
@@ -155,7 +176,11 @@ class PopulationManager:
             else:
                 s.generations_without_improvement += 1
 
-            if s.generations_without_improvement >= 15:
+            # Die aktuell zwei staerksten Spezies bleiben als Suchanker erhalten.
+            # Andernfalls kann bei laengeren Plateaus sogar die Spezies des globalen
+            # Champions vollstaendig von regulärer Reproduktion ausgeschlossen werden.
+            if (s.generations_without_improvement >= 15
+                    and s.species_id not in protected_species_ids):
                 continue  # Spezies reproduziert sich nicht weiter
 
             reproducing_species.append(s)
@@ -180,13 +205,38 @@ class PopulationManager:
 
         total_adjusted_fitness = sum(species_reproduction_fitness.values())
 
-        for s in reproducing_species:
-            # Berechnung der Anzahl an Nachkommen für diese Spezies
-            species_adj_fitness = species_reproduction_fitness.get(s.species_id, 0.0)
-            if total_adjusted_fitness > 0:
-                offspring_count = math.floor((species_adj_fitness / total_adjusted_fitness) * self.pop_size)
+        # Nachkommen mit dem Largest-Remainder-Verfahren verteilen. Rundungsreste
+        # gehen damit an Spezies statt an spaetere globale Top-5-Klone.
+        offspring_by_species = {s.species_id: 0 for s in reproducing_species}
+        if reproducing_species:
+            if total_adjusted_fitness > 0.0:
+                exact_quotas = {
+                    s.species_id: (
+                        species_reproduction_fitness[s.species_id]
+                        / total_adjusted_fitness
+                        * self.pop_size
+                    )
+                    for s in reproducing_species
+                }
             else:
-                offspring_count = 0
+                equal_quota = self.pop_size / len(reproducing_species)
+                exact_quotas = {s.species_id: equal_quota for s in reproducing_species}
+
+            offspring_by_species = {
+                species_id: math.floor(quota)
+                for species_id, quota in exact_quotas.items()
+            }
+            remaining = self.pop_size - sum(offspring_by_species.values())
+            remainder_order = sorted(
+                exact_quotas,
+                key=lambda species_id: exact_quotas[species_id] - offspring_by_species[species_id],
+                reverse=True
+            )
+            for species_id in remainder_order[:remaining]:
+                offspring_by_species[species_id] += 1
+
+        for s in reproducing_species:
+            offspring_count = offspring_by_species[s.species_id]
 
             # Sortierung der Mitglieder nach unbereinigter Fitness (absteigend)
             s.members.sort(key=lambda g: s.fitness_scores[g.genome_id], reverse=True)
@@ -221,7 +271,12 @@ class PopulationManager:
 
                 # Mutationen anwenden
                 if random.random() < self.weight_mutation_rate:
-                    GeneticOperators.mutate_weights(child)
+                    GeneticOperators.mutate_weights(
+                        child,
+                        self.weight_perturb_scale,
+                        self.weight_reset_range,
+                        self.weight_limit
+                    )
                 if random.random() < self.add_connection_rate:
                     GeneticOperators.mutate_add_connection(child, innovation_tracker)
                 if random.random() < self.add_node_rate:
@@ -229,7 +284,8 @@ class PopulationManager:
 
                 next_generation.append(child)
 
-        # Fehlende Individuen auffüllen (Rundungsverluste)
+        # Sicherheitsfallback, falls alle Spezies gleichzeitig als stagnierend
+        # ausgeschlossen wurden. Im regulaeren Fall ist die Population bereits voll.
         ranked_members = sorted(
             [member for species in self.species for member in species.members],
             key=lambda g: next(
@@ -247,7 +303,12 @@ class PopulationManager:
             filler.genome_id = self.next_genome_id
             self.next_genome_id += 1
             if random.random() < self.weight_mutation_rate:
-                GeneticOperators.mutate_weights(filler)
+                GeneticOperators.mutate_weights(
+                    filler,
+                    self.weight_perturb_scale,
+                    self.weight_reset_range,
+                    self.weight_limit
+                )
             if random.random() < self.add_connection_rate:
                 GeneticOperators.mutate_add_connection(filler, innovation_tracker)
             if random.random() < self.add_node_rate:

@@ -15,7 +15,8 @@ class GeneticOperators:
     """
 
     @staticmethod
-    def mutate_weights(genome: Genome):
+    def mutate_weights(genome: Genome, perturb_scale: float = 0.5,
+                       reset_range: float = 5.0, weight_limit: float = 8.0):
         """
         Mutation der Verbindungsgewichte.
         Jedes Gewicht hat eine Wahrscheinlichkeit von 90 % für eine uniforme Perturbation
@@ -26,16 +27,16 @@ class GeneticOperators:
                 # Uniforme Perturbation (z.B. zwischen -2.0 und 2.0)
                 # GPT Korrektur: Kleinere Schritte verhindern, dass Sigmoid-Neuronen
                 # dauerhaft saettigen; so bleiben Gewichte evolvierbar.
-                perturbation = random.uniform(-0.5, 0.5)
+                perturbation = random.uniform(-perturb_scale, perturb_scale)
                 conn.weight += perturbation
             else:
                 # Zuweisung eines neuen zufälligen Wertes
                 # GPT Korrektur: Resets bleiben bewusst breit, aber nicht extrem.
-                conn.weight = random.uniform(-5.0, 5.0)
+                conn.weight = random.uniform(-reset_range, reset_range)
 
             # GPT Korrektur: Begrenzung schuetzt vor numerisch nutzlosen Extremwerten,
             # ohne starke Verbindungen komplett auszuschliessen.
-            conn.weight = max(-8.0, min(8.0, conn.weight))
+            conn.weight = max(-weight_limit, min(weight_limit, conn.weight))
 
     @staticmethod
     def _creates_cycle(genome: Genome, in_node: int, out_node: int) -> bool:

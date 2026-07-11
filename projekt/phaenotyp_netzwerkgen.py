@@ -98,9 +98,12 @@ class FeedForwardNetwork:
                 sum_input += self.nodes[in_id].activation * weight
 
             if p_node.node_type.name == "OUTPUT" and self.output_activation == "tanh":
-                # GPT Korrektur: Kontinuierliche Kontrollaufgaben profitieren von
-                # symmetrischen Ausgaben, weil Motoraktionen auch negativ sein koennen.
+                # Kontinuierliche Kontrollaufgaben benoetigen symmetrische Ausgaben.
                 p_node.activation = math.tanh(sum_input)
+            elif p_node.node_type.name == "OUTPUT" and self.output_activation == "identity":
+                # Fuer diskrete Aktionen wird nur die Rangfolge der Outputs benoetigt.
+                # Lineare Logits vermeiden zufaellige Gleichstaende durch Sigmoid-Saettigung.
+                p_node.activation = sum_input
             else:
                 p_node.activation = modified_sigmoid(sum_input)
 
