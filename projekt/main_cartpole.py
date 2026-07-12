@@ -83,3 +83,28 @@ if __name__ == "__main__":
     visualizer = NEATVisualizer()
     visualizer.plot_metrics(experiment.history)
     visualizer.plot_genome(best_genome_overall, title=f"Topologie des besten Genoms - {ENV_NAME}")
+
+    # Zusaetzliche Visualisierungen fuer die Abschlussauswertung.
+    # Die bisherigen Plots bleiben unveraendert erhalten.
+    visualizer.plot_species_fitness_distribution(
+        experiment.pop_manager.species,
+        max_species=20,
+    )
+    visualizer.plot_species_champions(
+        experiment.pop_manager.species,
+        max_species=6,
+    )
+    visualizer.plot_successful_and_unsuccessful_networks(
+        experiment.pop_manager.species,
+        examples_per_group=3,
+    )
+    visualizer.plot_genetic_distance_matrix(
+        experiment.pop_manager.species,
+        experiment.pop_manager,
+        max_species=15,
+    )
+    visualizer.plot_genetic_distance_distribution(
+        experiment.population,
+        experiment.pop_manager,
+        max_pairs=1500,
+    )

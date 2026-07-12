@@ -34,10 +34,12 @@ class EnvironmentEvaluator:
 
         self.obs_dim = self.env.observation_space.shape[0]
 
-    def evaluate_genome(self, genome: Genome, max_steps: int = 500) -> float:
+    def evaluate_genome(self, genome: Genome, max_steps: int = 500, seed: int = None) -> float:
         output_activation = "sigmoid" if self.is_discrete else "tanh"
         net = FeedForwardNetwork(genome, output_activation=output_activation)
-        obs, info = self.env.reset()
+        # Ein optionaler Seed ermöglicht faire Vergleiche: Mehrere Genome
+        # können auf denselben Startbedingungen bewertet werden.
+        obs, info = self.env.reset(seed=seed)
         total_reward = 0.0
 
         for _ in range(max_steps):
