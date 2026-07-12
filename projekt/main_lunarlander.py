@@ -127,7 +127,7 @@ if __name__ == "__main__":
     experiment.pop_manager.c1 = 1.0
     experiment.pop_manager.c2 = 1.0
     experiment.pop_manager.c3 = 0.4
-    experiment.pop_manager.delta_t = 3.0
+    experiment.pop_manager.delta_t = 0.25
     experiment.pop_manager.survival_rate = 0.5
     experiment.pop_manager.weight_mutation_rate = 0.8
     experiment.pop_manager.add_connection_rate = 0.05
@@ -332,6 +332,31 @@ if __name__ == "__main__":
 
     visualizer = NEATVisualizer()
     visualizer.plot_metrics(experiment.history)
+
+    # Zusaetzliche Visualisierungen fuer die Abschlussauswertung.
+    # Die bisherigen Plots bleiben unveraendert erhalten.
+    visualizer.plot_species_fitness_distribution(
+        experiment.pop_manager.species,
+        max_species=20,
+    )
+    visualizer.plot_species_champions(
+        experiment.pop_manager.species,
+        max_species=6,
+    )
+    visualizer.plot_successful_and_unsuccessful_networks(
+        experiment.pop_manager.species,
+        examples_per_group=3,
+    )
+    visualizer.plot_genetic_distance_matrix(
+        experiment.pop_manager.species,
+        experiment.pop_manager,
+        max_species=15,
+    )
+    visualizer.plot_genetic_distance_distribution(
+        experiment.population,
+        experiment.pop_manager,
+        max_pairs=1500,
+    )
 
     if final_genome is not None:
         title_suffix = (
