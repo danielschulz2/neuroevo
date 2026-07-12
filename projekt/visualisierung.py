@@ -70,8 +70,57 @@ class NEATVisualizer:
         fig, axs = plt.subplots(3, 1, figsize=(10, 12))
 
         # 1. Entwicklung der Fitness
-        axs[0].plot(generations, history["max_fitness"], label="Max Fitness", color='blue')
+        axs[0].plot(
+            generations,
+            history["max_fitness"],
+            label="Train Max",
+            color='blue',
+            alpha=0.45,
+        )
         axs[0].plot(generations, history["avg_fitness"], label="Avg Fitness", color='orange')
+
+        # Überarbeitung von Zanas stand: Optionale robuste Reihen machen sichtbar,
+        # ob nur ein Ausreißer oder der gesamte obere Populationsrand besser wird.
+        optional_fitness_series = (
+            ("median_fitness", "Median", "grey", "-"),
+            ("top10_avg_fitness", "Top-10 Avg", "green", "-"),
+            (
+                "validation_mean",
+                "Train-Champion Validation",
+                "purple",
+                "o",
+            ),
+            (
+                "validation_best_so_far",
+                "Validation-HOF Best-so-far",
+                "black",
+                "--",
+            ),
+            ("anchor_avg_fitness", "Anchor Avg", "teal", ":"),
+            ("rotating_avg_fitness", "Rotating Avg", "navy", ":"),
+        )
+        for key, label, color, style in optional_fitness_series:
+            values = history.get(key, [])
+            if len(values) != len(history["max_fitness"]):
+                continue
+            if style == "o":
+                axs[0].plot(
+                    generations,
+                    values,
+                    label=label,
+                    color=color,
+                    marker="o",
+                    linestyle="none",
+                    markersize=4,
+                )
+            else:
+                axs[0].plot(
+                    generations,
+                    values,
+                    label=label,
+                    color=color,
+                    linestyle=style,
+                )
         axs[0].set_title("Entwicklung der Fitness über Generationen")
         axs[0].set_ylabel("Fitness")
         axs[0].legend()
@@ -84,9 +133,50 @@ class NEATVisualizer:
         axs[1].grid(True)
 
         # 3. Entwicklung der Netzwerkkomplexität
-        axs[2].plot(generations, history["best_genome_nodes"], label="Knoten", color='green')
-        axs[2].plot(generations, history["best_genome_conns"], label="Verbindungen", color='red')
-        axs[2].set_title("Komplexität des stärksten Genoms")
+        axs[2].plot(
+            generations,
+            history["best_genome_nodes"],
+            label="Train-Champion Knoten",
+            color='green',
+        )
+        axs[2].plot(
+            generations,
+            history["best_genome_conns"],
+            label="Train-Champion aktive Verbindungen",
+            color='red',
+        )
+        optional_complexity_series = (
+            ("population_avg_nodes", "Pop Avg Knoten", "olive", "--"),
+            (
+                "population_avg_active_conns",
+                "Pop Avg aktive Verbindungen",
+                "darkred",
+                "--",
+            ),
+            (
+                "population_avg_total_conns",
+                "Pop Avg Connection-Gene",
+                "brown",
+                ":",
+            ),
+            (
+                "population_max_total_conns",
+                "Pop Max Connection-Gene",
+                "black",
+                ":",
+            ),
+        )
+        for key, label, color, style in optional_complexity_series:
+            values = history.get(key, [])
+            if len(values) == len(history["max_fitness"]):
+                axs[2].plot(
+                    generations,
+                    values,
+                    label=label,
+                    color=color,
+                    linestyle=style,
+                )
+        axs[2].set_title("Netzwerkkomplexität")
         axs[2].set_xlabel("Generation")
         axs[2].set_ylabel("Anzahl")
         axs[2].legend()

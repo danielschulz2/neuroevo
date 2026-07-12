@@ -37,12 +37,24 @@ class FeedForwardNetwork:
     Das ausführbare Phänotyp-Netzwerk, das aus einem Genom generiert wird.
     """
 
-    def __init__(self, genome: Genome, output_activation: str = "sigmoid"):
+    def __init__(
+        self,
+        genome: Genome,
+        output_activation: str = "sigmoid",
+        hidden_activation: str = "sigmoid",
+    ):
         self.nodes = {}
         self.input_nodes = []
         self.output_nodes = []
         self.evaluation_order = []
         self.output_activation = output_activation
+        self.hidden_activation = hidden_activation
+
+        valid_activations = {"sigmoid", "tanh"}
+        if self.output_activation not in valid_activations:
+            raise ValueError(f"Unbekannte Output-Aktivierung: {self.output_activation}")
+        if self.hidden_activation not in valid_activations:
+            raise ValueError(f"Unbekannte Hidden-Aktivierung: {self.hidden_activation}")
 
         self._build_network(genome)
 
@@ -66,14 +78,23 @@ class FeedForwardNetwork:
 
     def _topological_sort(self):
         visited = set()
+        visiting = set()
 
         def visit(node_id: int):
-            if node_id not in visited:
-                visited.add(node_id)
-                # Rekursiv alle Quellknoten besuchen
-                for in_node_id, _ in self.nodes[node_id].incoming_connections:
-                    visit(in_node_id)
-                self.evaluation_order.append(node_id)
+            if node_id in visiting:
+                # Überarbeitung von Zanas stand: Ein zyklisches Crossover-Kind darf
+                # nicht unbemerkt alte Aktivierungen als Pseudo-Rekurrenz verwenden.
+                raise ValueError("Das Genom enthält einen Zyklus und ist nicht feed-forward.")
+            if node_id in visited:
+                return
+
+            visiting.add(node_id)
+            # Rekursiv alle Quellknoten besuchen
+            for in_node_id, _ in self.nodes[node_id].incoming_connections:
+                visit(in_node_id)
+            visiting.remove(node_id)
+            visited.add(node_id)
+            self.evaluation_order.append(node_id)
 
         # Sortierung beginnend bei den Output-Knoten rückwärts durch das Netzwerk
         for out_node in self.output_nodes:
@@ -97,9 +118,15 @@ class FeedForwardNetwork:
             for in_id, weight in p_node.incoming_connections:
                 sum_input += self.nodes[in_id].activation * weight
 
-            if p_node.node_type.name == "OUTPUT" and self.output_activation == "tanh":
-                # GPT Korrektur: Kontinuierliche Kontrollaufgaben profitieren von
-                # symmetrischen Ausgaben, weil Motoraktionen auch negativ sein koennen.
+            activation_name = (
+                self.output_activation
+                if p_node.node_type.name == "OUTPUT"
+                else self.hidden_activation
+            )
+
+            if activation_name == "tanh":
+                # Überarbeitung von Zanas stand: Beim kontinuierlichen Walker sind
+                # auch Hidden-Aktivierungen nullzentriert und weniger stark gesättigt.
                 p_node.activation = math.tanh(sum_input)
             else:
                 p_node.activation = modified_sigmoid(sum_input)

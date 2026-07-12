@@ -28,7 +28,13 @@ def evaluate_genome_task(args):
 
 
 class NEATExperiment:
-    def __init__(self, env_name: str, pop_size: int, max_generations: int):
+    def __init__(
+        self,
+        env_name: str,
+        pop_size: int,
+        max_generations: int,
+        initial_weight_scale: float = 1.0,
+    ):
         self.env_name = env_name
         self.pop_size = pop_size
         self.max_generations = max_generations
@@ -41,7 +47,8 @@ class NEATExperiment:
             pop_size,
             self.evaluator.obs_dim,
             self.evaluator.action_dim,
-            self.innovation_tracker
+            self.innovation_tracker,
+            initial_weight_scale=initial_weight_scale,
         )
 
         self.history: Dict[str, List[Any]] = {
@@ -49,7 +56,27 @@ class NEATExperiment:
             "avg_fitness": [],
             "num_species": [],
             "best_genome_nodes": [],
-            "best_genome_conns": []
+            "best_genome_conns": [],
+            # Überarbeitung von Zanas stand: Diese optionalen Reihen trennen
+            # breite Populationsverbesserung, robuste Elite und Topologie-Bloat.
+            "median_fitness": [],
+            "top10_avg_fitness": [],
+            "validation_mean": [],
+            "validation_std": [],
+            "validation_min": [],
+            "validation_best_so_far": [],
+            "anchor_avg_fitness": [],
+            "rotating_avg_fitness": [],
+            "screen_champion_fitness": [],
+            "screen_champion_min": [],
+            "screen_champion_std": [],
+            "population_avg_nodes": [],
+            "population_max_nodes": [],
+            "population_avg_active_conns": [],
+            "population_max_active_conns": [],
+            "population_avg_total_conns": [],
+            "population_max_total_conns": [],
+            "hidden_genome_fraction": [],
         }
 
     def run(self) -> Genome:

@@ -15,27 +15,52 @@ class GeneticOperators:
     """
 
     @staticmethod
-    def mutate_weights(genome: Genome):
+    def mutate_weights(
+        genome: Genome,
+        connection_mutation_rate: float = 0.10,
+        perturb_sigma: float = 0.10,
+        reset_rate: float = 0.02,
+        reset_scale: float = 0.50,
+        weight_limit: float = 3.0,
+    ) -> int:
         """
-        Mutation der Verbindungsgewichte.
-        Jedes Gewicht hat eine Wahrscheinlichkeit von 90 % für eine uniforme Perturbation
-        und 10 % für eine komplett neue zufällige Zuweisung.
-        """
-        for conn in genome.connections.values():
-            if random.random() < 0.90:
-                # Uniforme Perturbation (z.B. zwischen -2.0 und 2.0)
-                # GPT Korrektur: Kleinere Schritte verhindern, dass Sigmoid-Neuronen
-                # dauerhaft saettigen; so bleiben Gewichte evolvierbar.
-                perturbation = random.uniform(-0.5, 0.5)
-                conn.weight += perturbation
-            else:
-                # Zuweisung eines neuen zufälligen Wertes
-                # GPT Korrektur: Resets bleiben bewusst breit, aber nicht extrem.
-                conn.weight = random.uniform(-5.0, 5.0)
+        Mutiert einen kleinen Teil der aktiven Verbindungsgewichte.
 
-            # GPT Korrektur: Begrenzung schuetzt vor numerisch nutzlosen Extremwerten,
-            # ohne starke Verbindungen komplett auszuschliessen.
-            conn.weight = max(-8.0, min(8.0, conn.weight))
+        Der Rückgabewert entspricht der Anzahl tatsächlich mutierter Gene. Die
+        getrennte Genome-Mutationsrate wird vom PopulationManager angewendet.
+        """
+        for probability, name in (
+            (connection_mutation_rate, "connection_mutation_rate"),
+            (reset_rate, "reset_rate"),
+        ):
+            if not 0.0 <= probability <= 1.0:
+                raise ValueError(f"{name} muss zwischen 0 und 1 liegen.")
+
+        if perturb_sigma < 0.0:
+            raise ValueError("perturb_sigma darf nicht negativ sein.")
+        if reset_scale < 0.0:
+            raise ValueError("reset_scale darf nicht negativ sein.")
+        if weight_limit <= 0.0:
+            raise ValueError("weight_limit muss positiv sein.")
+
+        mutated_connections = 0
+
+        for conn in genome.connections.values():
+            # Überarbeitung von Zanas stand: Eine ausgelöste Gewichtsmutation darf
+            # nicht mehr automatisch alle 100+ Kanten des Walkers verändern.
+            if not conn.enabled or random.random() >= connection_mutation_rate:
+                continue
+
+            if random.random() < reset_rate:
+                conn.weight = random.uniform(-reset_scale, reset_scale)
+            else:
+                # Kleine Gauß-Schritte erlauben lokale Verfeinerung eines Gangs.
+                conn.weight += random.gauss(0.0, perturb_sigma)
+
+            conn.weight = max(-weight_limit, min(weight_limit, conn.weight))
+            mutated_connections += 1
+
+        return mutated_connections
 
     @staticmethod
     def _creates_cycle(genome: Genome, in_node: int, out_node: int) -> bool:
@@ -60,10 +85,17 @@ class GeneticOperators:
         return False
 
     @staticmethod
-    def mutate_add_connection(genome: Genome, innovation_tracker: InnovationTracker) -> bool:
+    def mutate_add_connection(
+        genome: Genome,
+        innovation_tracker: InnovationTracker,
+        weight_scale: float = 0.50,
+    ) -> bool:
         """
         Fügt eine neue Verbindung hinzu, sofern diese gültig ist und keine Zyklen erzeugt.
         """
+        if weight_scale < 0.0:
+            raise ValueError("weight_scale darf nicht negativ sein.")
+
         node_ids = list(genome.nodes.keys())
         if len(node_ids) < 2:
             return False
@@ -87,10 +119,28 @@ class GeneticOperators:
                 continue
 
             innov_num = innovation_tracker.get_innovation_number(in_node, out_node)
-            new_weight = random.uniform(-5.0, 5.0)
+            # Überarbeitung von Zanas stand: Neue Kanten starten klein, damit ein
+            # einzelnes Strukturereignis die kontinuierliche Policy nicht sättigt.
+            new_weight = random.uniform(-weight_scale, weight_scale)
 
             new_conn = ConnectionGene(in_node, out_node, new_weight, True, innov_num)
             genome.add_connection(new_conn)
+            return True
+
+        return False
+
+    @staticmethod
+    def mutate_reenable_connection(genome: Genome) -> bool:
+        """Reaktiviert eine deaktivierte Kante, sofern dadurch kein Zyklus entsteht."""
+        candidates = list(genome.connections.values())
+        random.shuffle(candidates)
+
+        for conn in candidates:
+            if conn.enabled:
+                continue
+            if GeneticOperators._creates_cycle(genome, conn.in_node, conn.out_node):
+                continue
+            conn.enabled = True
             return True
 
         return False
@@ -155,7 +205,10 @@ class GeneticOperators:
         for node_id, node in better_parent.nodes.items():
             child.add_node(NodeGene(node.node_id, node.node_type))
 
-        # Vererbung der Verbindungen
+        # Vererbung der Verbindungen zunächst nur planen. Aktive Gene des
+        # fitteren Elternteils bilden bereits einen DAG und werden vor möglichen
+        # Reaktivierungen in das Kind eingesetzt.
+        planned_connections = []
         for innov_num, better_conn in better_parent.connections.items():
             if innov_num in other_parent.connections:
                 # Matching Gene: Zufällige Übernahme von einem der Elternteile
@@ -176,7 +229,11 @@ class GeneticOperators:
                 inherited_conn = better_conn
                 is_enabled = better_conn.enabled
 
-            # Instanziierung des neuen Gens für das Kindgenom
+            planned_connections.append(
+                (inherited_conn, is_enabled, better_conn.enabled)
+            )
+
+        def add_inherited_connection(inherited_conn, is_enabled):
             new_conn = ConnectionGene(
                 inherited_conn.in_node,
                 inherited_conn.out_node,
@@ -185,5 +242,30 @@ class GeneticOperators:
                 inherited_conn.innovation_num
             )
             child.add_connection(new_conn)
+
+        # Erst die aktiven Kernpfade des fitteren Elternteils. Ihre Teilmenge ist
+        # unabhängig von der Innovations-/Dict-Reihenfolge garantiert azyklisch.
+        for inherited_conn, is_enabled, enabled_in_better in planned_connections:
+            if is_enabled and enabled_in_better:
+                add_inherited_connection(inherited_conn, True)
+
+        # Überarbeitung von Zanas stand: Nur reaktivierte Gene werden gegen den
+        # vollständigen Kern-DAG geprüft. Bei einem Konflikt bleibt also die neue
+        # Reaktivierung aus und nicht zufällig ein später iterierter Kernpfad.
+        for inherited_conn, is_enabled, enabled_in_better in planned_connections:
+            if not is_enabled or enabled_in_better:
+                continue
+            creates_cycle = GeneticOperators._creates_cycle(
+                child,
+                inherited_conn.in_node,
+                inherited_conn.out_node,
+            )
+            add_inherited_connection(inherited_conn, not creates_cycle)
+
+        # Deaktivierte Gene bleiben als historische Markierungen erhalten.
+        for inherited_conn, is_enabled, enabled_in_better in planned_connections:
+            if is_enabled:
+                continue
+            add_inherited_connection(inherited_conn, False)
 
         return child

@@ -43,7 +43,7 @@ if __name__ == "__main__":
         for genome, (g_id, fitness) in zip(experiment.population, results):
             fitness_scores[g_id] = fitness
 
-            if fitness > max_fitness_overall:
+            if fitness > max_fitness_overall:s
                 max_fitness_overall = fitness
                 best_genome_overall = copy.deepcopy(genome)
 

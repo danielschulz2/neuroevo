@@ -36,7 +36,14 @@ class EnvironmentEvaluator:
 
     def evaluate_genome(self, genome: Genome, max_steps: int = 500, seed: int = None) -> float:
         output_activation = "sigmoid" if self.is_discrete else "tanh"
-        net = FeedForwardNetwork(genome, output_activation=output_activation)
+        hidden_activation = "sigmoid" if self.is_discrete else "tanh"
+        # Überarbeitung von Zanas stand: Kontinuierliche Policies nutzen auch in
+        # Hidden-Knoten tanh; die steile 4.9-Sigmoid sättigte beim Walker zu früh.
+        net = FeedForwardNetwork(
+            genome,
+            output_activation=output_activation,
+            hidden_activation=hidden_activation,
+        )
         # Ein optionaler Seed ermöglicht faire Vergleiche: Mehrere Genome
         # können auf denselben Startbedingungen bewertet werden.
         obs, info = self.env.reset(seed=seed)
@@ -77,8 +84,16 @@ class EnvironmentEvaluator:
         self.env.close()
 
 
-def create_minimal_population(pop_size: int, input_size: int, output_size: int,
-                              innovation_tracker: InnovationTracker) -> List[Genome]:
+def create_minimal_population(
+    pop_size: int,
+    input_size: int,
+    output_size: int,
+    innovation_tracker: InnovationTracker,
+    initial_weight_scale: float = 1.0,
+) -> List[Genome]:
+    if initial_weight_scale <= 0.0:
+        raise ValueError("initial_weight_scale muss positiv sein.")
+
     population = []
     for i in range(pop_size):
         genome = Genome(i + 1)
@@ -98,7 +113,10 @@ def create_minimal_population(pop_size: int, input_size: int, output_size: int,
         for in_id in range(0, input_size + 1):
             for out_id in range(input_size + 1, input_size + output_size + 1):
                 innov_num = innovation_tracker.get_innovation_number(in_id, out_id)
-                weight = random.uniform(-1.0, 1.0)
+                # Überarbeitung von Zanas stand: Der Wertebereich ist pro Experiment
+                # konfigurierbar. BipedalWalker nutzt fan-in-skalierte Startgewichte,
+                # damit die vier tanh-Motorausgänge nicht sofort bei +/-1 liegen.
+                weight = random.uniform(-initial_weight_scale, initial_weight_scale)
                 conn = ConnectionGene(in_id, out_id, weight, True, innov_num)
                 genome.add_connection(conn)
 
