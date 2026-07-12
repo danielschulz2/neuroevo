@@ -15,26 +15,27 @@ except ImportError:
 BIPEDAL_ENV_NAME = "BipedalWalker-v3"
 BIPEDAL_EVAL_EPISODES = 3
 BIPEDAL_ROBUST_EVAL_EPISODES = 30
-BIPEDAL_MAX_WORKERS = 12
 BIPEDAL_EVAL_SEEDS = tuple(2100 + i for i in range(BIPEDAL_EVAL_EPISODES))
 BIPEDAL_ROBUST_SEED_BASE = 200_000
 
 
 def evaluate_genome_worker(task):
     genome, episode_seeds = task
-    # Isolierte Instanziierung der Umgebung pro Prozess
+    # Eine frische Umgebung pro Genom bewahrt die deterministische Vergleichbarkeit.
+    # Das Netzwerk wird trotzdem fuer alle Episodenseeds nur einmal aufgebaut.
     evaluator = EnvironmentEvaluator(env_name=BIPEDAL_ENV_NAME)
-    total_fitness = 0.0
-
     try:
-        for seed in episode_seeds:
-            total_fitness += evaluator.evaluate_genome(genome, max_steps=1600, seed=seed)
+        rewards = evaluator.evaluate_genome_on_seeds(
+            genome,
+            episode_seeds,
+            max_steps=1600
+        )
     finally:
         evaluator.close()
 
     # GPT Korrektur: BipedalWalker ist deutlich verrauschter als CartPole.
     # Der Durchschnitt ueber mehrere Episoden gibt der Selektion ein stabileres Signal.
-    return genome.genome_id, total_fitness / len(episode_seeds)
+    return genome.genome_id, sum(rewards) / len(rewards)
 
 
 def evaluate_best_genome_robustly(genome, episodes: int = BIPEDAL_ROBUST_EVAL_EPISODES):
@@ -44,12 +45,11 @@ def evaluate_best_genome_robustly(genome, episodes: int = BIPEDAL_ROBUST_EVAL_EP
     rewards = []
 
     try:
-        for episode in range(episodes):
-            rewards.append(evaluator.evaluate_genome(
-                genome,
-                max_steps=1600,
-                seed=BIPEDAL_ROBUST_SEED_BASE + episode
-            ))
+        rewards = evaluator.evaluate_genome_on_seeds(
+            genome,
+            (BIPEDAL_ROBUST_SEED_BASE + episode for episode in range(episodes)),
+            max_steps=1600
+        )
     finally:
         evaluator.close()
 
@@ -118,6 +118,7 @@ if __name__ == "__main__":
 
     best_genome_overall = None
     max_fitness_overall = -float('inf')
+    executor = concurrent.futures.ProcessPoolExecutor()
 
     for generation in range(experiment.max_generations):
 
@@ -125,11 +126,8 @@ if __name__ == "__main__":
         fitness_scores = {}
         generation_found_new_best = False
 
-        # GPT Korrektur: Begrenzte Worker-Anzahl verhindert, dass zu viele Gym/Numpy-
-        # Prozesse gleichzeitig Speicher belegen und Windows die Auslagerungsdatei ausgeht.
-        with concurrent.futures.ProcessPoolExecutor(max_workers=BIPEDAL_MAX_WORKERS) as executor:
-            tasks = [(genome, BIPEDAL_EVAL_SEEDS) for genome in experiment.population]
-            results = executor.map(evaluate_genome_worker, tasks)
+        tasks = [(genome, BIPEDAL_EVAL_SEEDS) for genome in experiment.population]
+        results = executor.map(evaluate_genome_worker, tasks, chunksize=2)
 
         # Zuordnung der synchronisierten Ergebnisse zu den lokalen Genom-Instanzen
         for genome, (g_id, fitness) in zip(experiment.population, results):
@@ -190,6 +188,7 @@ if __name__ == "__main__":
                 global_elite=best_current_genome
             )
 
+    executor.shutdown(wait=True)
     experiment.evaluator.close()
 
     if best_genome_overall is not None:

@@ -2,7 +2,7 @@ import random
 
 import gymnasium as gym
 import numpy as np
-from typing import List
+from typing import Iterable, List
 
 # GPT Korrektur: Import-Fallback haelt Paketstart und direkten Skriptstart kompatibel.
 try:
@@ -39,6 +39,22 @@ class EnvironmentEvaluator:
         # Ranginformationen nicht durch numerische Sigmoid-Saettigung verloren.
         output_activation = "identity" if self.is_discrete else "tanh"
         net = FeedForwardNetwork(genome, output_activation=output_activation)
+        return self._evaluate_network(net, max_steps=max_steps, seed=seed)
+
+    def evaluate_genome_on_seeds(self, genome: Genome, episode_seeds: Iterable[int],
+                                 max_steps: int = 500) -> List[float]:
+        """
+        Bewertet ein Genom ueber mehrere Episoden und baut den unveraenderten
+        Phaenotyp dabei nur einmal auf.
+        """
+        output_activation = "identity" if self.is_discrete else "tanh"
+        net = FeedForwardNetwork(genome, output_activation=output_activation)
+        return [
+            self._evaluate_network(net, max_steps=max_steps, seed=seed)
+            for seed in episode_seeds
+        ]
+
+    def _evaluate_network(self, net: FeedForwardNetwork, max_steps: int, seed: int = None) -> float:
         obs, info = self.env.reset(seed=seed)
         total_reward = 0.0
 
