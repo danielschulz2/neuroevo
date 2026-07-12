@@ -39,7 +39,7 @@ class ConnectionGene:
                 f"weight={self.weight:.4f}, enabled={self.enabled}, innov={self.innovation_num})")
 
 
- class InnovationTracker:
+class InnovationTracker:
     """
     Verwaltet globale Innovationsnummern für strukturelle Mutationen.
     Garantiert identische Innovationsnummern für gleiche Mutationen.
